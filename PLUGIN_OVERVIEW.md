@@ -1,17 +1,26 @@
-# BB Pets
+## Keep an eye on BB while you work
 
-Для установки из GitHub на Windows выполните `bb plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"`. Для обновления используйте `bb plugin update pets`.
+Pip, a tiny blue courier, sits on your Windows desktop. A stack of cards shows when an agent is working, needs an answer, has failed or has a result you haven't read. You can also use a pet from your local BB, Codex or Claude collection.
 
-Если у вас ZIP, распакуйте его в постоянную папку, откройте в ней терминал и выполните `bb plugin install .`. Если `bb` нет в PATH, в PowerShell используйте `& "$HOME\.bb\bin\bb.cmd"` вместо `bb`.
+- Hover over the stack to see up to four threads. Scroll for more. Click a card to return to its thread in connected BB clients.
+- Click the pencil under your pet to start a new thread. The other button hides the cards and shows a count on the bell.
+- Drag your pet to move it. Hold Alt as you release to snap to an edge. Right-click to change the pet, size or language.
+- Press Ctrl+Alt+P to hide or show the pet. Hide thread titles in the plugin settings before sharing your screen.
 
-Питомец появится в правом нижнем углу рабочего стола. Клик по карточке откроет чат в подключённых клиентах BB. Наведите мышь на стопку и прокрутите колесо, чтобы увидеть остальные чаты. Крестик скрывает карточку до следующего хода. Меню по правому клику позволяет отключить уведомления отдельного чата.
+## What you need
 
-Карандаш под питомцем открывает новый чат в BB. Соседняя кнопка скрывает и возвращает карточки. Число скрытых уведомлений видно на колокольчике.
+BB Desktop 0.52 or later on Windows 10 or 11 x64, with Git available to BB. The included unsigned Windows app runs on the computer hosting the BB server. You need a desktop session on that computer.
 
-Перетаскивайте питомца мышью. Отпустите его с зажатой Alt для привязки к краю экрана. По правому клику можно выбрать питомца, папку, размер и язык. Сочетание Ctrl+Alt+P скрывает и возвращает питомца. Те же действия доступны через `bb pets hide` и `bb pets show`. Проверить состояние можно командой `bb pets status`.
+The plugin reads thread summaries through the BB SDK. The desktop app receives statuses, IDs, timestamps and optional titles. It does not read conversation transcripts or change your Codex or Claude settings.
 
-В настройках плагина BB можно отключить показ названий чатов и выбрать тему карточек. Питомец запускается на машине с сервером BB. Для работы нужен локальный графический сеанс. При отключении плагина через `bb plugin disable pets` окно закроется.
+If you're upgrading from BB Pets 0.1 or 0.2, see the [migration steps](https://github.com/xsharov/bb-pets#upgrading-from-bb-pets-01-or-02) before installing.
 
-Плагин показывает сведения о чатах из BB SDK. Нативное окно получает заголовок, если включено его отображение, идентификатор, время и статус. Тексты ответов и история сообщений не передаются. При первом запуске плагин проверяет выбор питомца в Codex. Записи в настройки Codex и Claude нет.
+## По-русски
 
-[Исходный код и инструкция](https://github.com/xsharov/bb-pets)
+Питомец на рабочем столе Windows показывает, где агент работает, ждёт ответа, остановился с ошибкой или уже закончил. Нажмите на карточку, чтобы перейти в чат. Карандаш под питомцем открывает новый чат, соседняя кнопка скрывает карточки и показывает счётчик уведомлений.
+
+Правый клик по питомцу открывает выбор персонажа, размера и языка. Ctrl+Alt+P скрывает и возвращает питомца. В настройках плагина можно скрыть названия чатов и выбрать тему.
+
+Нужны BB Desktop 0.52 или новее, Git и локальный рабочий стол Windows 10 или 11 x64 на компьютере с сервером BB. В комплекте есть исполняемый файл без цифровой подписи.
+
+[Инструкция и перенос настроек](https://github.com/xsharov/bb-pets/blob/master/README.ru.md)

@@ -1,20 +1,25 @@
 {
-  "name": "bb-plugin-pets",
-  "version": "0.2.0",
+  "name": "bb-plugin-desktop-pets",
+  "version": "0.3.0",
   "type": "module",
   "license": "MIT",
-  "keywords": ["bb-plugin", "pets", "notifications"],
+  "keywords": ["bb-plugin", "pets", "desktop", "notifications", "threads", "windows", "codex", "claude"],
   "engines": {
     "bb": ">=0.52",
     "bbPluginSdk": ">=0.6.255"
   },
   "bb": {
     "name": "BB Pets",
-    "description": "A desktop companion for BB threads. Watch progress, see when an agent needs you and jump back into a conversation.",
+    "description": "An animated pet on your Windows desktop shows which BB threads need you. Click a notification to return to the conversation.",
     "branding": { "icon": "PawPrint" },
     "server": "./src/server.ts",
     "app": "./src/app.ts",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "notifications",
+    "secondaryCategories": ["themes-and-appearance", "thread-management"],
+    "screenshots": ["./docs/desktop.png", "./docs/notifications.png"]
   },
   "scripts": {
     "build": "node tools/build.mjs",

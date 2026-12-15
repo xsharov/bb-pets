@@ -15,19 +15,31 @@ Pip, a tiny blue courier, comes with the plugin. The screenshots show the Window
 
 Use BB Desktop 0.52.0 or later on Windows 10 or 11 x64. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
 
-With Git on your PATH, run this in PowerShell to install the latest compatible 0.x release directly from GitHub.
+With Git available to BB, look for **BB Pets** by **xsharov** in [BB Community](https://getbb.app/marketplace/desktop-pets) or run this in PowerShell.
+
+```powershell
+& "$HOME\.bb\bin\bb.cmd" plugin install desktop-pets@bb-community
+```
+
+You can also install from GitHub while the catalog refreshes.
 
 ```powershell
 & "$HOME\.bb\bin\bb.cmd" plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
 ```
 
-Use `bb plugin update pets` to get future releases. Keep the version selector in the install command. The Windows executable ships in release tags starting with v0.2.0. The development branch requires a native build.
+Use `bb plugin update desktop-pets` to get future releases. Keep the version selector in the GitHub command. The Windows executable ships in release tags. The development branch requires a native build.
 
-If you already installed from a ZIP, BB 0.52 requires removing that installation before switching to Git. Removal clears plugin data. First save a copy of `~/.bb/plugins/pets/files/settings.json` and note your theme and title settings. You can also keep updating from ZIPs.
+### Upgrading from BB Pets 0.1 or 0.2
+
+BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`. Check `bb plugin source pets` before migrating. Follow these steps only for an older installation of **xsharov/bb-pets**.
+
+1. Note the theme and title privacy settings, then run `bb plugin disable pets` to stop the old companion.
+2. To keep the pet and its position, copy `~/.bb/plugins/pets/files/settings.json` into `~/.bb/plugins/desktop-pets/files/`. Create the destination directory if needed. Keep any existing settings there.
+3. Install BB Pets using one of the methods on this page and restore your theme and title preferences. Check `bb desktop-pets status`.
 
 ### Install from a ZIP
 
-1. Download **bb-pets-0.2.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.3.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open PowerShell in the folder containing `package.json` and run the following command.
 
@@ -59,17 +71,17 @@ Blue means work in progress, orange means input or a host connection is needed, 
 
 On first launch the plugin reads the selected pet and size from Codex when available. It looks for local pets in `~/.bb/pets`, `~/.codex/pets` and `~/.claude/pets` in that order. Change the source in **Pets folder**. Pip is available in every folder. A custom pet is a directory containing `pet.json` and a PNG or WebP spritesheet. Both 8×9 and 8×11 sheets are supported. The last two rows of a v2 sheet let the pet look toward the pointer.
 
-**Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/pets/files/settings.json`.
+**Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
 
 ```sh
-bb pets status
-bb pets hide
-bb pets show
-bb plugin disable pets
-bb plugin enable pets
+bb desktop-pets status
+bb desktop-pets hide
+bb desktop-pets show
+bb plugin disable desktop-pets
+bb plugin enable desktop-pets
 ```
 
-Use `bb pets show` after closing the pet from its menu. To upgrade a ZIP installation, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove pets`. The extracted folder remains on disk.
+Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP installation, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove desktop-pets`. The extracted folder remains on disk.
 
 ## How it works
 

@@ -55,17 +55,17 @@ export default function plugin(bb: BbPluginApi) {
   })
 
   bb.cli.register({
-    name: 'pets',
+    name: 'desktop-pets',
     summary: 'Control the BB desktop pet',
     commands: [
-      { name: 'show', summary: 'Show the pet', usage: 'bb pets show' },
-      { name: 'hide', summary: 'Hide the pet in the tray', usage: 'bb pets hide' },
-      { name: 'status', summary: 'Check the pet without exposing thread titles', usage: 'bb pets status' },
+      { name: 'show', summary: 'Show the pet', usage: 'bb desktop-pets show' },
+      { name: 'hide', summary: 'Hide the pet in the tray', usage: 'bb desktop-pets hide' },
+      { name: 'status', summary: 'Check the pet without exposing thread titles', usage: 'bb desktop-pets status' },
     ],
     async run(argv) {
       const [action = 'status'] = argv
       if (argv.length > 1 || !['show', 'hide', 'status'].includes(action)) {
-        const help = 'Usage: bb pets [show|hide|status]\n'
+        const help = 'Usage: bb desktop-pets [show|hide|status]\n'
         return action === '--help' ? { exitCode: 0, stdout: help } : { exitCode: 1, stderr: help }
       }
       if (action === 'status') return { exitCode: 0, stdout: (pet?.status() ?? (restart ? 'Closed' : 'Starting')) + '\n' }
