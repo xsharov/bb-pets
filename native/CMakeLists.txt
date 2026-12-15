@@ -144,6 +144,10 @@ elseif(APPLE)
     )
 
     if(NOT BB_PETS_CODESIGN_IDENTITY STREQUAL "")
+        set_property(TARGET bb-pets APPEND PROPERTY LINK_DEPENDS
+            "${CMAKE_CURRENT_BINARY_DIR}/generated/version.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/res/Info.plist.in"
+            "${CMAKE_CURRENT_SOURCE_DIR}/res/app.icns")
         add_custom_command(TARGET bb-pets POST_BUILD
             COMMAND codesign --force --sign "${BB_PETS_CODESIGN_IDENTITY}" "$<TARGET_BUNDLE_DIR:bb-pets>"
             VERBATIM)

@@ -249,18 +249,18 @@ TextImage Renderer::Scene::Text(const std::wstring& text, CTFontRef font, float 
     TextImage result;
     @autoreleasepool {
         NSDictionary* attributes = @{
-            static_cast<NSString*>(kCTFontAttributeName) : (__bridge id)font,
-            static_cast<NSString*>(kCTForegroundColorFromContextAttributeName) : @YES,
+            (__bridge NSString*)kCTFontAttributeName : (__bridge id)font,
+            (__bridge NSString*)kCTForegroundColorFromContextAttributeName : @YES,
         };
         const std::string utf8 = Narrow(text);
         NSString* string = [[NSString alloc] initWithBytes:utf8.data() length:utf8.size() encoding:NSUTF8StringEncoding];
         NSAttributedString* attributed = [[NSAttributedString alloc] initWithString:string != nil ? string : @"" attributes:attributes];
-        CTLineRef line = CTLineCreateWithAttributedString(static_cast<CFAttributedStringRef>(attributed));
+        CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)attributed);
         const double available = std::max(1.0f, maxWidth);
         double width = CTLineGetTypographicBounds(line, nullptr, nullptr, nullptr);
         if (width > available + 0.01) {
             NSAttributedString* ellipsis = [[NSAttributedString alloc] initWithString:@"…" attributes:attributes];
-            CTLineRef token = CTLineCreateWithAttributedString(static_cast<CFAttributedStringRef>(ellipsis));
+            CTLineRef token = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)ellipsis);
             CTLineRef truncated = CTLineCreateTruncatedLine(line, available, kCTLineTruncationEnd, token);
             CFRelease(token);
             if (truncated != nullptr) {
@@ -354,7 +354,7 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, st
     UnloadSpritesheet();
     @autoreleasepool {
         NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:Narrow(path).c_str()]];
-        CGImageSourceRef source = url != nil ? CGImageSourceCreateWithURL(static_cast<CFURLRef>(url), nullptr) : nullptr;
+        CGImageSourceRef source = url != nil ? CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr) : nullptr;
         if (source == nullptr) {
             error = L"open";
             return false;

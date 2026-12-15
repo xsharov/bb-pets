@@ -8,6 +8,7 @@
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cwchar>
 #include <cwctype>
@@ -372,7 +373,7 @@ bool Platform::Attach(OverlayWindow&) {
     state.observingTheme = true;
     const EventTypeSpec spec = {kEventClassKeyboard, kEventHotKeyPressed};
     InstallApplicationEventHandler(NewEventHandlerUPP(HotkeyHandler), 1, &spec, &events_, &state.hotkeyHandler);
-    state.inputSourceObserver = [[NSDistributedNotificationCenter defaultCenter] addObserverForName:static_cast<NSString*>(kTISNotifySelectedKeyboardInputSourceChanged)
+    state.inputSourceObserver = [[NSDistributedNotificationCenter defaultCenter] addObserverForName:(__bridge NSString*)kTISNotifySelectedKeyboardInputSourceChanged
                                                                                              object:nil
                                                                                               queue:[NSOperationQueue mainQueue]
                                                                                          usingBlock:^(NSNotification*) {

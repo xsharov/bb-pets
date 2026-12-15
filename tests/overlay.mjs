@@ -16,6 +16,7 @@ writeFileSync(settingsPath, JSON.stringify({
 }))
 const pet = spawn(resolve('bin', exe), ['--plugin'], {
   env: { ...process.env, BB_PETS_BUILTINS: resolve('assets/pets'), BB_PETS_SETTINGS_DIR: home, BB_DATA_DIR: home },
+  stdio: ['pipe', 'pipe', 'inherit'],
 })
 const exit = once(pet, 'close')
 const lines = createInterface({ input: pet.stdout })

@@ -1,0 +1,44 @@
+name: macOS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Install BB CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --no-fund --no-audit bb-app@0.52.0
+          echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: npm run package
+      - name: Test the packaged companion
+        run: |
+          unzip -q release/*-macos-universal.zip -d "$RUNNER_TEMP/BB Pets"
+          cd "$RUNNER_TEMP/BB Pets"
+          app=bin/BBPets.app
+          codesign --verify --strict --all-architectures "$app"
+          lipo -archs "$app/Contents/MacOS/BBPets"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$(node -p "require('./package.json').version")"
+          node "$GITHUB_WORKSPACE/tests/overlay.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: release/*-macos-universal.zip
+          if-no-files-found: error

@@ -29,6 +29,11 @@ if (!windows || !existsSync(installed) || !readFileSync(built).equals(readFileSy
   cpSync(built, installed, { recursive: true })
 }
 
+if (!windows) {
+  run('lipo', [join(installed, 'Contents/MacOS/BBPets'), '-verify_arch', 'arm64', 'x86_64'])
+  run('codesign', ['--verify', '--strict', '--all-architectures', installed])
+}
+
 const cli = join(process.env.BB_DATA_DIR || join(homedir(), '.bb'), 'bin', windows ? 'bb.cmd' : 'bb')
 if (windows) {
   process.env.BB_PETS_CLI = existsSync(cli) ? cli : 'bb.cmd'
@@ -47,6 +52,7 @@ if (process.argv.includes('--package')) {
   for (const entry of ['src', 'dist', installed, 'assets/pets', 'PLUGIN_OVERVIEW.md', 'LICENSE']) {
     cpSync(entry, join(stage, entry), { recursive: true })
   }
+  if (!windows) process.env.COPYFILE_DISABLE = '1'
   run('tar', ['-a', '-cf', archive, '-C', stage, 'package.json', 'src', 'dist', 'bin', 'assets', 'PLUGIN_OVERVIEW.md', 'LICENSE'])
   console.log(archive)
 }
