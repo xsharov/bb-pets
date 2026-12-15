@@ -30,7 +30,9 @@ if (!windows || !existsSync(installed) || !readFileSync(built).equals(readFileSy
 }
 
 if (!windows) {
-  run('lipo', [join(installed, 'Contents/MacOS/BBPets'), '-verify_arch', 'arm64', 'x86_64'])
+  for (const arch of ['arm64', 'x86_64']) {
+    run('lipo', [join(installed, 'Contents/MacOS/BBPets'), '-verify_arch', arch])
+  }
   run('codesign', ['--verify', '--strict', '--all-architectures', installed])
 }
 
