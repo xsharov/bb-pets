@@ -1,33 +1,30 @@
 # BB Pets
 
-[English](README.md) · **Русский** · [Скачать для Windows x64](https://github.com/xsharov/bb-pets/releases/latest)
+[English](README.md) · **Русский** · [Скачать для macOS и Windows](https://github.com/xsharov/bb-pets/releases/latest)
 
 Питомец для рабочего стола, который следит за чатами [BB](https://github.com/get-bb/bb). Он показывает, где агент ещё работает, где ждёт ответа и где уже закончил. Нажмите на карточку, чтобы вернуться к разговору.
 
 <p align="center">
-  <img src="docs/light.png" alt="Питомец Pip и четыре уведомления в светлой теме" width="44%">
-  <img src="docs/dark.png" alt="Те же уведомления в тёмной теме" width="44%">
+  <img src="docs/macos-light.png" alt="Питомец Pip и четыре уведомления на русском в светлой теме macOS" width="44%">
+  <img src="docs/macos-dark.png" alt="Те же уведомления на английском в тёмной теме macOS" width="44%">
 </p>
 
-В комплекте есть синий почтальон Pip. На скриншотах он показывает тестовые чаты в Windows. Можно выбрать и своего питомца из Codex.
+В комплекте есть синий почтальон Pip. На скриншотах он показывает тестовые чаты в macOS. Вот как выглядят [питомец в Windows](docs/desktop.png) и [развёрнутые уведомления](docs/notifications.png). Можно выбрать и своего питомца из Codex.
 
 ## Установка
 
-Для Windows 10 или 11 x64 с BB Desktop 0.52.0 и новее. Окно запускается на машине с сервером BB. Если сервер удалённый, питомец не появится на компьютере с браузером.
+Нужен BB Desktop 0.52.0 или новее на **macOS 13 и новее** (Apple Silicon или Intel) либо **Windows 10 или 11 x64**. Окно появляется на рабочем столе компьютера с сервером BB. Если сервер удалённый, питомец не появится на компьютере с браузером.
 
-Для установки из каталога нужен Git в PATH. Найдите **BB Pets** от **xsharov** в [BB Community](https://getbb.app/marketplace/desktop-pets) или выполните команду в PowerShell.
+Для установки из каталога нужен Git в PATH. Найдите **BB Pets** от **xsharov** в [BB Community](https://getbb.app/marketplace/desktop-pets) или выполните `bb plugin install desktop-pets@bb-community`. Чтобы установить плагин напрямую с GitHub и проверить запуск, выполните в Терминале macOS или PowerShell в Windows следующие команды.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install desktop-pets@bb-community
+```sh
+bb plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
+bb desktop-pets status
 ```
 
-Пока каталог обновляется, можно установить плагин напрямую с GitHub.
+Если команды `bb` нет в PATH, замените её на `"$HOME/.bb/bin/bb"` в macOS или `& "$HOME\.bb\bin\bb.cmd"` в PowerShell.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
-```
-
-Для обновления выполните `bb plugin update desktop-pets`. Сохраните в команде установки с GitHub суффикс `@semver:0.x`. Теги релизов содержат готовое приложение для Windows. Ветка разработки требует сборки.
+Для обновления выполните `bb plugin update desktop-pets`. Сохраните в команде установки с GitHub суффикс `@semver:0.x`. Начиная с v0.4.0 теги релизов содержат готовые приложения для обеих платформ. Ветка разработки требует сборки.
 
 ### Переход с BB Pets 0.1 или 0.2
 
@@ -39,15 +36,11 @@
 
 ### Установка из ZIP
 
-1. Скачайте **bb-pets-0.3.0-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
+1. Скачайте **bb-pets-0.4.0-macos-universal.zip** или **bb-pets-0.4.0-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
 2. Распакуйте ZIP в постоянную папку. BB будет загружать плагин из неё.
-3. Откройте PowerShell рядом с `package.json` и выполните команду.
+3. Откройте Терминал или PowerShell в папке с `package.json` и выполните `bb plugin install .`.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install .
-```
-
-Если команда `bb` доступна в PATH, достаточно `bb plugin install .`. Питомец запустится вместе с плагином. Для готовой сборки не нужно устанавливать Node.js или компилятор.
+Питомец запустится вместе с плагином и закроется при его отключении. На Mac оставьте `BBPets.app` в папке `bin` плагина. BB сам запускает приложение и передаёт ему данные. Сборка для Mac подписана локально (ad hoc) и не проходила нотарификацию Apple. Файл для Windows не подписан. Для готовой сборки не нужно устанавливать Node.js или компилятор.
 
 ## Управление
 
@@ -63,7 +56,7 @@
 | Перетащить питомца | Сохранить новое положение на этом мониторе |
 | При отпускании удерживать Alt или Option | Привязать питомца к углу или середине края экрана |
 | Правый клик по питомцу | Выбрать питомца, папку, размер и язык, изменить показ активности и реакцию на курсор, вернуть уведомления всех чатов |
-| Ctrl+Alt+P | Спрятать питомца в трей или вернуть его, если сочетание свободно |
+| Control+Option+P на Mac или Ctrl+Alt+P в Windows | Спрятать или вернуть питомца, если сочетание свободно. Вернуть его можно и по значку в строке меню macOS или в трее Windows |
 
 Синий индикатор означает работу, оранжевый — ожидание ответа или подключения компьютера, красный — ошибку, зелёный — непрочитанный результат. Уведомления о результатах исчезают после прочтения. Карточка ошибки хранится до часа, готового ответа — до семи дней.
 
@@ -91,7 +84,7 @@ bb plugin enable desktop-pets
 
 ## Сборка
 
-Нужны Node.js 24 и CLI из BB 0.52.0. Для Windows установите Visual Studio 2022 или Build Tools с MSVC x64, Windows SDK, CMake и Ninja. Для macOS 13+ нужны Xcode Command Line Tools и CMake 3.24+. Сценарий собирает приложение для Apple Silicon и Intel. В этом релизе сборка macOS не проверялась.
+Нужны Node.js 24 и CLI из BB 0.52.0. Для Windows установите Visual Studio 2022 или Build Tools с MSVC x64, Windows SDK, CMake и Ninja. Для macOS нужны Xcode Command Line Tools с macOS SDK 14 или новее и CMake 3.24+. Сценарий проверяет наличие обеих архитектур и подпись приложения.
 
 ```sh
 npm ci
@@ -103,5 +96,7 @@ npm run package
 ```
 
 Нативное приложение появится в `bin/`, сборка плагина — в `dist/`, архив — в `release/`. Тест окна ненадолго показывает вымышленные чаты и использует отдельные настройки. После сборки установите плагин командой `bb plugin install .`. Если плагин установлен из рабочей папки, перед повторной сборкой в Windows отключите его, чтобы освободить исполняемый файл.
+
+Для релиза соберите и проверьте одну версию на обеих платформах. Положите оба ZIP в папку `release/` на компьютере со сборкой Windows. Выполните `npm run release:tag` после коммита исходников в чистой рабочей копии. Тег будет указывать на отдельный коммит с исполняемым файлом Windows и подписанным приложением Mac. При каждом пуше в `master` GitHub Actions также собирает и проверяет ZIP для macOS.
 
 Команда `node tools/make-pip.mjs` заново создаёт спрайтшит Pip и значки приложения.

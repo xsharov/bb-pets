@@ -1,33 +1,30 @@
 # BB Pets
 
-**English** · [Русский](README.ru.md) · [Download for Windows x64](https://github.com/xsharov/bb-pets/releases/latest)
+**English** · [Русский](README.ru.md) · [Download for macOS and Windows](https://github.com/xsharov/bb-pets/releases/latest)
 
 An animated desktop companion for [BB](https://github.com/get-bb/bb). Watch your agents work, spot a question or a failed run and click a notification to return to its thread. BB Pets works across providers and uses the pets you already have in Codex.
 
 <p align="center">
-  <img src="docs/light.png" alt="Pip with four BB thread notifications in light mode" width="44%">
-  <img src="docs/dark.png" alt="The same stack in dark mode" width="44%">
+  <img src="docs/macos-light.png" alt="Pip with four sample BB notifications in Russian on macOS in light mode" width="44%">
+  <img src="docs/macos-dark.png" alt="The same stack in English on macOS in dark mode" width="44%">
 </p>
 
-Pip, a tiny blue courier, comes with the plugin. The screenshots show the Windows overlay with sample threads.
+Pip, a tiny blue courier, comes with the plugin. The screenshots show sample threads on macOS. See the [Windows desktop](docs/desktop.png) and [expanded notifications](docs/notifications.png).
 
-## Install on Windows
+## Install
 
-Use BB Desktop 0.52.0 or later on Windows 10 or 11 x64. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
+Use BB Desktop 0.52.0 or later on **macOS 13 or later** (Apple Silicon or Intel) or **Windows 10 or 11 x64**. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
 
-With Git available to BB, look for **BB Pets** by **xsharov** in [BB Community](https://getbb.app/marketplace/desktop-pets) or run this in PowerShell.
+With Git available to BB, look for **BB Pets** by **xsharov** in [BB Community](https://getbb.app/marketplace/desktop-pets) or run `bb plugin install desktop-pets@bb-community`. For a direct GitHub install, use Terminal on macOS or PowerShell on Windows.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install desktop-pets@bb-community
+```sh
+bb plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
+bb desktop-pets status
 ```
 
-You can also install from GitHub while the catalog refreshes.
+If `bb` is missing from your PATH, replace it with `"$HOME/.bb/bin/bb"` on macOS or `& "$HOME\.bb\bin\bb.cmd"` in PowerShell.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
-```
-
-Use `bb plugin update desktop-pets` to get future releases. Keep the version selector in the GitHub command. The Windows executable ships in release tags. The development branch requires a native build.
+Use `bb plugin update desktop-pets` to update. Keep the version selector in the GitHub command. Release tags starting at v0.4.0 contain both native builds. The development branch requires a native build.
 
 ### Upgrading from BB Pets 0.1 or 0.2
 
@@ -39,15 +36,11 @@ BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`.
 
 ### Install from a ZIP
 
-1. Download **bb-pets-0.3.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.4.0-macos-universal.zip** or **bb-pets-0.4.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
-3. Open PowerShell in the folder containing `package.json` and run the following command.
+3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
-```powershell
-& "$HOME\.bb\bin\bb.cmd" plugin install .
-```
-
-If `bb` is on your PATH, `bb plugin install .` works too. BB starts the pet automatically and stops it when you disable the plugin. The Windows ZIP includes the native executable and needs no separate runtime or build tools.
+BB starts the pet automatically and stops it when you disable the plugin. On macOS, leave `BBPets.app` in the plugin’s `bin` folder. BB launches it and sends thread updates over standard input. The Mac app is signed ad hoc and has not been notarized by Apple. The Windows executable is unsigned. Neither ZIP requires a separate runtime or build tools.
 
 ## Using the pet
 
@@ -63,7 +56,7 @@ If `bb` is on your PATH, `bb plugin install .` works too. BB starts the pet auto
 | Drag the pet | Move it and remember its position on this monitor |
 | Release while holding Alt or Option | Snap to a corner or the middle of a screen edge |
 | Right-click the pet | Select a pet, folder, size or language, toggle activity and cursor tracking, or unmute threads |
-| Ctrl+Alt+P | Hide in the tray or show again when the shortcut is available |
+| Control+Option+P on Mac or Ctrl+Alt+P on Windows | Hide or show the pet if the shortcut is available. You can also restore it from the menu bar or system tray |
 
 Blue means work in progress, orange means input or a host connection is needed, red means a failure, and green means an unread result. Read results are cleared by BB. Error notifications expire after an hour and completed results after seven days. The desktop menu supports English and Russian.
 
@@ -91,7 +84,7 @@ The C++20 overlay is adapted from [Claude Pets](https://github.com/xsharov/claud
 
 ## Build and test
 
-Use Node.js 24 and BB 0.52.0 with its CLI. Windows builds require Visual Studio 2022 or Build Tools with MSVC x64, the Windows SDK, CMake and Ninja. The macOS 13+ source build requires Xcode Command Line Tools and CMake 3.24+. It targets Apple Silicon and Intel and has not been tested for this release.
+Use Node.js 24 and BB 0.52.0 with its CLI. Windows builds require Visual Studio 2022 or Build Tools with MSVC x64, the Windows SDK, CMake and Ninja. On macOS, use Xcode Command Line Tools with the macOS 14 SDK or newer and CMake 3.24+. The build checks both architectures and verifies the app signature.
 
 ```sh
 npm ci
@@ -103,5 +96,7 @@ npm run package
 ```
 
 The build produces the native companion in `bin/` and the BB server and app bundles in `dist/`. The overlay test briefly displays sample threads with isolated preferences. The packaging command writes a ZIP to `release/`. To install from source, run `bb plugin install .` after building. Disable the plugin before rebuilding an in-use Windows executable.
+
+To prepare a release, build and test the same version on both platforms. Put both ZIPs in `release/` on the Windows build machine. Run `npm run release:tag` from the clean source commit. The tag points to a separate commit containing the Windows executable and the signed Mac app. The macOS workflow also produces a tested ZIP for each push to `master`.
 
 Run `node tools/make-pip.mjs` to regenerate the original sprite sheet and desktop icons.

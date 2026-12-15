@@ -1,16 +1,16 @@
 {
   "name": "bb-plugin-desktop-pets",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "license": "MIT",
-  "keywords": ["bb-plugin", "pets", "desktop", "notifications", "threads", "windows", "codex", "claude"],
+  "keywords": ["bb-plugin", "pets", "desktop", "notifications", "threads", "windows", "macos", "codex", "claude"],
   "engines": {
     "bb": ">=0.52",
     "bbPluginSdk": ">=0.6.255"
   },
   "bb": {
     "name": "BB Pets",
-    "description": "An animated pet on your Windows desktop shows which BB threads need you. Click a notification to return to the conversation.",
+    "description": "An animated pet on macOS and Windows shows which BB threads need you. Click a notification to return to the conversation.",
     "branding": { "icon": "PawPrint" },
     "server": "./src/server.ts",
     "app": "./src/app.ts",

@@ -59,7 +59,7 @@ export default function plugin(bb: BbPluginApi) {
     summary: 'Control the BB desktop pet',
     commands: [
       { name: 'show', summary: 'Show the pet', usage: 'bb desktop-pets show' },
-      { name: 'hide', summary: 'Hide the pet in the tray', usage: 'bb desktop-pets hide' },
+      { name: 'hide', summary: 'Hide the desktop pet', usage: 'bb desktop-pets hide' },
       { name: 'status', summary: 'Check the pet without exposing thread titles', usage: 'bb desktop-pets status' },
     ],
     async run(argv) {
