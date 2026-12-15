@@ -36,13 +36,15 @@ BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`.
 
 ### Install from a ZIP
 
-1. Download **bb-pets-0.4.0-macos-universal.zip** or **bb-pets-0.4.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.5.0-macos-universal.zip** or **bb-pets-0.5.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
 BB starts the pet automatically and stops it when you disable the plugin. On macOS, leave `BBPets.app` in the plugin’s `bin` folder. BB launches it and sends thread updates over standard input. The Mac app is signed ad hoc and has not been notarized by Apple. The Windows executable is unsigned. Neither ZIP requires a separate runtime or build tools.
 
 ## Using the pet
+
+Click the **paw** at the bottom of the BB sidebar to hide or show the pet. It also reopens the pet after you close it from its menu. If the paw is missing, check the **…** menu in the same row. The plugin must be enabled for the button to appear.
 
 | Action | Result |
 | --- | --- |
