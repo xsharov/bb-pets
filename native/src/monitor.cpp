@@ -1,0 +1,163 @@
+#include "monitor.h"
+
+#include "json.h"
+#include "util.h"
+
+#include <utility>
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <cerrno>
+#include <poll.h>
+#include <unistd.h>
+#endif
+
+namespace cp {
+
+namespace {
+
+SessionStatus Status(std::string_view value) {
+    if (value == "running") return SessionStatus::Running;
+    if (value == "waiting") return SessionStatus::Waiting;
+    if (value == "failed") return SessionStatus::Failed;
+    if (value == "review") return SessionStatus::Review;
+    return SessionStatus::Idle;
+}
+
+std::vector<SessionView> DecodeThreads(const Json& threads) {
+    std::vector<SessionView> result;
+    result.reserve(threads.size());
+    for (const auto& item : threads.items()) {
+        SessionView view;
+        view.status = Status(item["status"].str());
+        view.sessionId = item["id"].str();
+        view.turnKey = item["turnKey"].str();
+        view.resumeKey = item["resumeKey"].isString() ? item["resumeKey"].str() : view.turnKey;
+        if (view.status == SessionStatus::Idle || view.sessionId.empty() || view.turnKey.empty()) {
+            continue;
+        }
+        view.title = item["title"].str();
+        view.activity = item["activity"].str();
+        view.updatedAtMs = item["updatedAtMs"].integer();
+        result.push_back(std::move(view));
+    }
+    return result;
+}
+
+void Send(const Json& message) {
+    const std::string line = SerializeJson(message, false) + '\n';
+#if defined(_WIN32)
+    DWORD written = 0;
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+#else
+    size_t sent = 0;
+    while (sent < line.size()) {
+        const auto written = write(STDOUT_FILENO, line.data() + sent, line.size() - sent);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) break;
+        sent += static_cast<size_t>(written);
+    }
+#endif
+}
+
+}
+
+SessionMonitor::~SessionMonitor() {
+    Stop();
+}
+
+bool SessionMonitor::Start(std::function<void()> changed) {
+#if defined(__APPLE__)
+    if (pipe(wake_) != 0) return false;
+#endif
+    changed_ = std::move(changed);
+    reader_ = std::thread([this] { Read(); });
+    return true;
+}
+
+void SessionMonitor::Stop() {
+    if (!reader_.joinable()) return;
+    stopping_ = true;
+#if defined(_WIN32)
+    const HANDLE reader = reader_.native_handle();
+    do {
+        CancelSynchronousIo(reader);
+    } while (WaitForSingleObject(reader, 10) == WAIT_TIMEOUT);
+#else
+    close(wake_[1]);
+#endif
+    reader_.join();
+#if defined(__APPLE__)
+    close(wake_[0]);
+#endif
+}
+
+void SessionMonitor::Read() {
+    std::string buffer;
+    char chunk[16384];
+    while (!stopping_) {
+#if defined(_WIN32)
+        DWORD n = 0;
+        if (!ReadFile(GetStdHandle(STD_INPUT_HANDLE), chunk, sizeof(chunk), &n, nullptr) || n == 0) break;
+#else
+        pollfd fds[] = {{STDIN_FILENO, POLLIN, 0}, {wake_[0], POLLIN, 0}};
+        const int ready = poll(fds, 2, -1);
+        if (ready < 0 && errno == EINTR) continue;
+        if (ready <= 0 || fds[1].revents) break;
+        const auto n = read(STDIN_FILENO, chunk, sizeof(chunk));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+#endif
+        buffer.append(chunk, static_cast<size_t>(n));
+        size_t start = 0;
+        for (;;) {
+            const size_t end = buffer.find('\n', start);
+            if (end == std::string::npos) break;
+            Receive(std::string_view(buffer).substr(start, end - start));
+            start = end + 1;
+        }
+        buffer.erase(0, start);
+        if (buffer.size() > (8u << 20)) break;
+    }
+    if (!stopping_) {
+        {
+            std::lock_guard lock(mutex_);
+            pending_.closed = true;
+        }
+        changed_();
+    }
+}
+
+void SessionMonitor::Receive(std::string_view line) {
+    Json message;
+    if (!ParseJson(line, message) || !message.isObject()) return;
+    const auto& theme = message["theme"].str();
+    {
+        std::lock_guard lock(mutex_);
+        if (message["threads"].isArray()) pending_.sessions = DecodeThreads(message["threads"]);
+        if (message["visible"].isBool()) pending_.visible = message["visible"].boolean();
+        if (theme == "auto" || theme == "dark" || theme == "light") pending_.theme = Widen(theme);
+    }
+    changed_();
+}
+
+PetUpdate SessionMonitor::TakeUpdate() {
+    std::lock_guard lock(mutex_);
+    return std::exchange(pending_, {});
+}
+
+void SessionMonitor::Open(const std::string& id) {
+    Json message = Json::MakeObject();
+    message.set("open", Json::MakeString(id));
+    Send(message);
+}
+
+void SessionMonitor::Report(bool visible, size_t count, bool sprite) {
+    Json message = Json::MakeObject();
+    message.set("visible", Json::MakeBool(visible));
+    message.set("notices", Json::MakeInteger(static_cast<int64_t>(count)));
+    message.set("sprite", Json::MakeBool(sprite));
+    Send(message);
+}
+
+}

@@ -1,0 +1,45 @@
+#pragma once
+
+#include "session_model.h"
+
+#include <atomic>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+namespace cp {
+
+struct PetUpdate {
+    std::optional<std::vector<SessionView>> sessions;
+    std::optional<bool> visible;
+    std::optional<std::wstring> theme;
+    bool closed = false;
+};
+
+class SessionMonitor {
+public:
+    ~SessionMonitor();
+    bool Start(std::function<void()> changed);
+    void Stop();
+    PetUpdate TakeUpdate();
+    void Open(const std::string& id);
+    void Report(bool visible, size_t count, bool sprite);
+
+private:
+    void Read();
+    void Receive(std::string_view line);
+
+    std::function<void()> changed_;
+    std::mutex mutex_;
+    PetUpdate pending_;
+    std::atomic<bool> stopping_{false};
+    std::thread reader_;
+#if defined(__APPLE__)
+    int wake_[2] = {-1, -1};
+#endif
+};
+
+}

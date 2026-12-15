@@ -1,0 +1,7 @@
+{
+  "id": "pip",
+  "displayName": "Pip",
+  "description": "A little blue courier who delivers news from your bb threads.",
+  "spriteVersionNumber": 2,
+  "spritesheetPath": "spritesheet.png"
+}
