@@ -15,6 +15,7 @@ namespace cp {
 struct PetUpdate {
     std::optional<std::vector<SessionView>> sessions;
     std::optional<bool> visible;
+    bool toggleVisibility = false;
     std::optional<std::wstring> theme;
     bool closed = false;
 };

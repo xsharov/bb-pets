@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { z } from 'zod'
 import { connectOverlay, startOverlay, type Companion } from './companion.ts'
 
 export default function plugin(bb: BbPluginApi) {
@@ -27,6 +28,15 @@ export default function plugin(bb: BbPluginApi) {
   let pet: Companion | undefined
   let restart: (() => void) | undefined
   settings.onChange(next => pet?.configure(next))
+
+  bb.rpc.register({ togglePet: { input: z.null(), output: z.null() } }, {
+    togglePet() {
+      if (pet) pet.toggle()
+      else if (restart) restart()
+      else throw new Error('BB Pets is starting. Try again shortly.')
+      return null
+    },
+  })
 
   bb.background.service('companion', {
     async start(signal) {

@@ -46,6 +46,10 @@ try {
   }))
   send({ theme: 'dark', threads })
   await expect(true, 4)
+  send({ visible: 'toggle' })
+  await expect(false, 4)
+  send({ visible: 'toggle' })
+  await expect(true, 4)
   send({ visible: false })
   await expect(false, 4)
   threads.at(-1).resumeKey = 'completed-1'
@@ -66,7 +70,7 @@ try {
   assert.equal(saved.pet, 'builtin:pip')
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
-  console.log('Native overlay passed: sprite, four statuses, mute, dismiss, new turn, hide/show, settings, EOF.')
+  console.log('Native overlay passed: sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
 } finally {
   clearTimeout(killTimer)
   if (pet.exitCode === null) pet.kill()

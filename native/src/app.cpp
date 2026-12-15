@@ -280,7 +280,9 @@ void App::OnSessionsChanged() {
         settings_.theme = *update.theme;
         ApplyTheme();
     }
-    if (update.visible) {
+    if (update.toggleVisibility) {
+        TogglePet();
+    } else if (update.visible) {
         if (*update.visible) {
             ShowPet();
         } else {

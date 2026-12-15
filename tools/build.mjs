@@ -51,7 +51,7 @@ if (process.argv.includes('--package')) {
   mkdirSync('release', { recursive: true })
   const manifest = { name, version, license, type, engines, bb }
   writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
-  for (const entry of ['src', 'dist', installed, 'assets/pets', 'PLUGIN_OVERVIEW.md', 'LICENSE']) {
+  for (const entry of ['src', 'dist', installed, 'assets/pets', 'assets/paw.svg', 'PLUGIN_OVERVIEW.md', 'LICENSE']) {
     cpSync(entry, join(stage, entry), { recursive: true })
   }
   if (!windows) process.env.COPYFILE_DISABLE = '1'

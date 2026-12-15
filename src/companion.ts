@@ -8,6 +8,7 @@ export type Companion = {
   status(): string
   configure(options: Options): void
   show(visible: boolean): void
+  toggle(): void
 }
 
 export function startOverlay(executable: string, builtins: string, settings: string) {
@@ -30,7 +31,7 @@ export async function connectOverlay(
   let status = 'Starting'
   let blocked = false
   let pending = false
-  let visibility: boolean | undefined
+  let visibility: boolean | 'toggle' | undefined
   let stopping = false
   let timeout: ReturnType<typeof setTimeout> | undefined
   let error: Error | undefined
@@ -99,6 +100,11 @@ export async function connectOverlay(
         },
         show(visible) {
           visibility = visible
+          flush()
+        },
+        toggle() {
+          if (typeof visibility === 'boolean') visibility = !visibility
+          else visibility = visibility === 'toggle' ? undefined : 'toggle'
           flush()
         },
       })

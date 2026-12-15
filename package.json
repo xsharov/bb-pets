@@ -11,7 +11,10 @@
   "bb": {
     "name": "BB Pets",
     "description": "An animated pet on macOS and Windows shows which BB threads need you. Click a notification to return to the conversation.",
-    "branding": { "icon": "PawPrint" },
+    "branding": {
+      "icon": "./assets/paw.svg",
+      "experimental_icons": { "paw": "./assets/paw.svg" }
+    },
     "server": "./src/server.ts",
     "app": "./src/app.ts",
     "skills": []
@@ -28,6 +31,9 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:overlay": "node tests/overlay.mjs",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.255",

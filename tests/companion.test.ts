@@ -88,3 +88,31 @@ test('unexpected companion exit fails the service and releases both subscription
   await assert.rejects(f.done, /exited unexpectedly/)
   assert.equal(f.listeners(), 0)
 })
+
+test('the footer delegates toggling to the native window and preserves queued clicks', async () => {
+  const f = fixture()
+  await setImmediate()
+  const last = () => JSON.parse(f.messages.at(-1)!).visible
+  f.pet.toggle()
+  assert.equal(last(), 'toggle')
+  const write = f.child.stdin.write.bind(f.child.stdin)
+  f.child.stdin.write = chunk => {
+    write(chunk)
+    return false
+  }
+  f.pet.show(false)
+  f.pet.toggle()
+  f.pet.toggle()
+  f.child.stdin.emit('drain')
+  assert.equal(last(), undefined)
+  f.pet.show(true)
+  f.pet.toggle()
+  f.child.stdin.emit('drain')
+  assert.equal(last(), false)
+  f.pet.toggle()
+  f.pet.show(true)
+  f.child.stdin.emit('drain')
+  assert.equal(last(), true)
+  f.controller.abort()
+  await f.done
+})

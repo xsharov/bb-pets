@@ -135,7 +135,14 @@ void SessionMonitor::Receive(std::string_view line) {
     {
         std::lock_guard lock(mutex_);
         if (message["threads"].isArray()) pending_.sessions = DecodeThreads(message["threads"]);
-        if (message["visible"].isBool()) pending_.visible = message["visible"].boolean();
+        const auto& visible = message["visible"];
+        if (visible.isBool()) {
+            pending_.visible = visible.boolean();
+            pending_.toggleVisibility = false;
+        } else if (visible.str() == "toggle") {
+            if (pending_.visible) pending_.visible = !*pending_.visible;
+            else pending_.toggleVisibility = !pending_.toggleVisibility;
+        }
         if (theme == "auto" || theme == "dark" || theme == "light") pending_.theme = Widen(theme);
     }
     changed_();
