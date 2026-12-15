@@ -17,11 +17,11 @@ bool Contains(const RectF& rect, PointF point) {
     return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
 }
 
-bool ContainsRounded(const RectF& rect, PointF point) {
+bool ContainsRounded(const RectF& rect, PointF point, float radius = kPillRadius) {
     if (!Contains(rect, point)) {
         return false;
     }
-    const float radius = std::min(kPillRadius, (rect.bottom - rect.top) * 0.5f);
+    radius = std::min(radius, (rect.bottom - rect.top) * 0.5f);
     const float cx = std::clamp(point.x, rect.left + radius, rect.right - radius);
     const float cy = std::clamp(point.y, rect.top + radius, rect.bottom - radius);
     const float dx = point.x - cx;
@@ -40,15 +40,15 @@ Overlay::Hit Overlay::HitTest(PointI clientPx) const {
         return {};
     }
     const PointF point = {clientPx.x / layout_.scale, clientPx.y / layout_.scale};
+    if (ContainsRounded(layout_.toolbar, point, kToolbarRadius)) {
+        return {point.x < (layout_.toolbar.left + layout_.toolbar.right) * 0.5f ? HitPart::NewThread : HitPart::Activity};
+    }
     if ((hover_.part == HitPart::Pill || hover_.part == HitPart::Dismiss) && hover_.pill >= 0 && hover_.pill < static_cast<int>(pills_.size())) {
         const PillState& pill = pills_[static_cast<size_t>(hover_.pill)];
         const RectF dismiss = Renderer::DismissRect(PillRect(pill));
         if (!pill.leaving && pill.depth == 0 && Contains(dismiss, point)) {
             return {HitPart::Dismiss, hover_.pill};
         }
-    }
-    if (const auto badge = BadgeRect(); badge.has_value() && Contains(*badge, point)) {
-        return {HitPart::Badge, -1};
     }
     for (int depth = 0; depth <= kMaxPeeks; ++depth) {
         for (size_t i = 0; i < pills_.size(); ++i) {
@@ -69,13 +69,6 @@ Overlay::Hit Overlay::HitTest(PointI clientPx) const {
 
 void Overlay::UpdateHover(const Hit& hit) {
     const int64_t now = Ticks();
-    const bool keepsBadge = hit.part == HitPart::Mascot || hit.part == HitPart::Pill || hit.part == HitPart::Peek || hit.part == HitPart::Dismiss ||
-                            hit.part == HitPart::Badge;
-    if (keepsBadge) {
-        badgeHoldUntilMs_ = 0;
-    } else if (BadgeWanted()) {
-        badgeHoldUntilMs_ = now + kBadgeGraceMs;
-    }
     if (LogEnabled() && !(hit == hover_)) {
         LogLine("hover " + std::to_string(static_cast<int>(hover_.part)) + ":" + std::to_string(hover_.pill) + " -> " + std::to_string(static_cast<int>(hit.part)) + ":" +
                 std::to_string(hit.pill) + " expanded=" + std::to_string(expanded_));
@@ -90,21 +83,17 @@ void Overlay::UpdateHover(const Hit& hit) {
         RefreshAnim(now);
         changed = true;
     }
-    const bool trayHover = hit.part == HitPart::Pill || hit.part == HitPart::Peek || hit.part == HitPart::Dismiss || hit.part == HitPart::Badge;
-    if (trayHover && hit.part != HitPart::Badge && VisibleNoticeCount() > 1) {
+    if (hit.IsTray()) {
         if (collapsePending_) {
             window_.KillTimer(kCollapseTimer);
             collapsePending_ = false;
         }
-        if (!expanded_) {
+        if (!expanded_ && VisibleNoticeCount() > 1) {
             hover_ = hit;
             SetExpanded(true);
             return;
         }
-    } else if (trayHover && collapsePending_) {
-        window_.KillTimer(kCollapseTimer);
-        collapsePending_ = false;
-    } else if (!trayHover && expanded_ && !collapsePending_) {
+    } else if (expanded_ && !collapsePending_) {
         collapsePending_ = true;
         window_.SetTimer(kCollapseTimer, kCollapseDelayMs);
     }
@@ -128,8 +117,7 @@ void Overlay::PollHover() {
     if (cursor.x >= window.left && cursor.x < window.right && cursor.y >= window.top && cursor.y < window.bottom) {
         hit = HitTest(PointI{cursor.x - window.left, cursor.y - window.top});
     }
-    const bool trayHit = hit.part == HitPart::Pill || hit.part == HitPart::Peek || hit.part == HitPart::Dismiss || hit.part == HitPart::Badge;
-    const bool collapseNeeded = expanded_ && !trayHit && !collapsePending_;
+    const bool collapseNeeded = expanded_ && !hit.IsTray() && !collapsePending_;
     if (!(hit == hover_) || (hit.part == HitPart::Mascot) != hoverMascot_ || collapseNeeded) {
         UpdateHover(hit);
     }
@@ -242,8 +230,15 @@ void Overlay::OnPrimaryUp(PointI clientPx) {
             callbacks_.mascotClicked();
         }
         break;
-    case HitPart::Badge:
-        ActivateBadge();
+    case HitPart::NewThread:
+        if (callbacks_.newThread) {
+            callbacks_.newThread();
+        }
+        break;
+    case HitPart::Activity:
+        if (callbacks_.activityVisibilityRequested) {
+            callbacks_.activityVisibilityRequested(!activityVisible_);
+        }
         break;
     case HitPart::Peek:
         SetExpanded(true);
@@ -338,7 +333,7 @@ void Overlay::StartSnap(PointI cursor) {
     const RectI work = DisplayFromPoint(cursor).work;
     const float scale = layout_.scale;
     const float width = mascotWidth_ * scale;
-    const float height = MascotHeightDip() * scale;
+    const float height = PetHeightDip() * scale;
     const float workWidth = static_cast<float>(work.right - work.left);
     const float fraction = (cursor.x - work.left) / std::max(1.0f, workWidth);
     const float margin = kSnapMargin * scale;
@@ -364,22 +359,6 @@ void Overlay::StartSnap(PointI cursor) {
 void Overlay::PersistPosition() {
     if (callbacks_.positionChanged) {
         callbacks_.positionChanged(MonitorKey(), anchor_);
-    }
-}
-
-void Overlay::ActivateBadge() {
-    if (!activityVisible_) {
-        if (callbacks_.activityVisibilityRequested) {
-            callbacks_.activityVisibilityRequested(true);
-        }
-        return;
-    }
-    if (Expanded()) {
-        SetExpanded(false);
-        return;
-    }
-    if (callbacks_.activityVisibilityRequested) {
-        callbacks_.activityVisibilityRequested(false);
     }
 }
 

@@ -13,6 +13,7 @@
     "description": "A desktop companion for BB threads. Watch progress, see when an agent needs you and jump back into a conversation.",
     "branding": { "icon": "PawPrint" },
     "server": "./src/server.ts",
+    "app": "./src/app.ts",
     "skills": []
   },
   "scripts": {

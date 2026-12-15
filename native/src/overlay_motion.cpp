@@ -141,7 +141,7 @@ Overlay::LagRange Overlay::LagLimits() const {
         range.minY = std::min(0.0f, kPillShadowTop - bounds.top);
         range.maxY = std::max(0.0f, mascot.top + content.top * mascotHeight - bounds.bottom);
     } else {
-        range.minY = std::min(0.0f, mascot.top + content.bottom * mascotHeight - bounds.top);
+        range.minY = std::min(0.0f, layout_.toolbar.bottom - bounds.top);
         range.maxY = std::max(0.0f, height - kPillShadowBottom - bounds.bottom);
     }
     return range;
@@ -223,10 +223,6 @@ void Overlay::Advance(double now) {
     }
     bool relayout = false;
     const bool animating = StepAnimations(now, relayout);
-    const bool badgeExpired = badgeHoldUntilMs_ != 0 && ticks >= badgeHoldUntilMs_;
-    if (badgeExpired) {
-        badgeHoldUntilMs_ = 0;
-    }
     if (relayout) {
         Relayout();
     }
@@ -239,7 +235,7 @@ void Overlay::Advance(double now) {
         lastShimmerMs_ = ticks;
         partial = true;
     }
-    const bool full = animating || relayout || badgeExpired || change == LayoutChange::Geometry;
+    const bool full = animating || relayout || change == LayoutChange::Geometry;
     if (full || partial) {
         const double renderStart = MonotonicMs();
         Render(full);
@@ -288,9 +284,6 @@ void Overlay::ScheduleTimer() {
     }
     if (hover_.part != HitPart::None || hoverMascot_ || expanded_) {
         next = std::min(next, now + 100);
-    }
-    if (badgeHoldUntilMs_ != 0) {
-        next = std::min(next, badgeHoldUntilMs_);
     }
     if (pressed_) {
         next = std::min(next, now + 50);

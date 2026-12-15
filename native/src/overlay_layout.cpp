@@ -30,6 +30,10 @@ float Overlay::MascotHeightDip() const {
     return std::ceil(static_cast<float>(mascotWidth_) / kCellAspect);
 }
 
+float Overlay::PetHeightDip() const {
+    return MascotHeightDip() + kToolbarExtent;
+}
+
 int Overlay::VisibleNoticeCount() const {
     return activityVisible_ ? static_cast<int>(notices_.size()) : 0;
 }
@@ -74,7 +78,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float mascotX = static_cast<float>(anchor_.x);
     const float mascotY = static_cast<float>(anchor_.y);
     const float mascotW = mascotWidth_ * scale;
-    const float mascotH = mascotHeight * scale;
+    const float petBottom = mascotY + PetHeightDip() * scale;
     const RectI& work = layout.work;
 
     int visiblePills = 0;
@@ -94,19 +98,19 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float maxTrayX = work.right - kScreenMargin * scale - trayWidth;
     float trayX = mascotX + mascotW * 0.5f - trayWidth * 0.5f;
     trayX = maxTrayX < minTrayX ? minTrayX : std::clamp(trayX, minTrayX, maxTrayX);
-    const float centerOffset = mascotY + mascotH * 0.5f - (work.top + work.bottom) * 0.5f;
+    const float centerOffset = (mascotY + petBottom - work.top - work.bottom) * 0.5f;
     bool trayAbove = centerOffset > 0.0f;
     if (layoutValid_ && std::fabs(centerOffset) < kTrayFlipHysteresis * scale) {
         trayAbove = layout_.trayAbove;
     }
     const float trayHeight = capacity > 0 ? (capacity * kPillHeight + (capacity - 1) * kPillGap + kMaxPeeks * kPeekOffset) * scale : 0.0f;
-    const float nearEdge = trayAbove ? mascotY - kTrayGap * scale : mascotY + mascotH + kTrayGap * scale;
+    const float nearEdge = trayAbove ? mascotY - kTrayGapAbove * scale : petBottom + kTrayGapBelow * scale;
     const float trayTop = trayAbove ? nearEdge - trayHeight : nearEdge;
 
     float left = mascotX;
     float top = mascotY;
     float right = mascotX + mascotW;
-    float bottom = mascotY + mascotH;
+    float bottom = petBottom;
     if (capacity > 0) {
         const float slackX = kLagSlackX * scale;
         const float slackY = kLagSlackY * scale;
@@ -125,6 +129,9 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float originY = static_cast<float>(layout.window.top);
     layout.mascot = RectF{(mascotX - originX) / scale, (mascotY - originY) / scale, (mascotX - originX) / scale + mascotWidth_,
                           (mascotY - originY) / scale + mascotHeight};
+    const float toolbarLeft = layout.mascot.left + (mascotWidth_ - kToolbarWidth) * 0.5f;
+    const float toolbarTop = layout.mascot.bottom + kToolbarGap;
+    layout.toolbar = {toolbarLeft, toolbarTop, toolbarLeft + kToolbarWidth, toolbarTop + kToolbarHeight};
     layout.trayLeft = (trayX - originX) / scale;
     layout.trayWidth = trayWidth / scale;
     layout.trayNearEdge = (nearEdge - originY) / scale;
@@ -303,41 +310,6 @@ RectF Overlay::PillRect(const PillState& pill) const {
     return Shift(pill.rect, lag_.x, lag_.y);
 }
 
-std::optional<RectF> Overlay::BadgeRect() const {
-    if (!BadgeVisible()) {
-        return std::nullopt;
-    }
-    return BadgeArea();
-}
-
-RectF Overlay::BadgeArea() const {
-    const RectF& mascot = layout_.mascot;
-    if (!activityVisible_ || !PillsVisible()) {
-        return RectF{mascot.right - kBadgeSize, mascot.top, mascot.right, mascot.top + kBadgeSize};
-    }
-    const float half = kBadgeSize * 0.5f;
-    const float corner = kPillHeight * 0.5f;
-    const float minX = layout_.trayLeft + corner + half;
-    const float maxX = std::max(minX, layout_.trayLeft + layout_.trayWidth - corner - half);
-    const float centerX = std::clamp(mascot.right - half, minX, maxX) + lag_.x;
-    const float centerY = layout_.trayNearEdge + (layout_.trayAbove ? kBadgeDockOffset : -kBadgeDockOffset) + lag_.y;
-    return RectF{centerX - half, centerY - half, centerX + half, centerY + half};
-}
-
-bool Overlay::BadgeWanted() const {
-    return hoverMascot_ || hover_.part == HitPart::Pill || hover_.part == HitPart::Peek || hover_.part == HitPart::Dismiss || hover_.part == HitPart::Badge;
-}
-
-bool Overlay::BadgeVisible() const {
-    if (notices_.empty() || !layoutValid_) {
-        return false;
-    }
-    if (!activityVisible_ || BadgeWanted()) {
-        return true;
-    }
-    return badgeHoldUntilMs_ != 0 && static_cast<int64_t>(MonotonicMs()) < badgeHoldUntilMs_;
-}
-
 RectF Overlay::MascotHitRect() const {
     const RectF& mascot = layout_.mascot;
     const RectF& bounds = renderer_.SpriteContentBounds();
@@ -362,7 +334,7 @@ RectI Overlay::DipToWindowPx(const RectF& rect) const {
 
 PointI Overlay::ClampAnchor(PointI anchor, const RectI& area, float scale) const {
     const int32_t width = static_cast<int32_t>(std::lround(mascotWidth_ * scale));
-    const int32_t height = static_cast<int32_t>(std::lround(MascotHeightDip() * scale));
+    const int32_t height = static_cast<int32_t>(std::lround(PetHeightDip() * scale));
     const int32_t reserve = static_cast<int32_t>(std::lround(kBottomReserve * scale));
     const int32_t maxX = std::max(area.left, area.right - width);
     const int32_t maxY = std::max(area.top, area.bottom - height - reserve);
@@ -388,7 +360,7 @@ void Overlay::PlaceInitial(const Settings& settings) {
     const DisplayInfo primary = PrimaryDisplay();
     const float scale = primary.scale;
     const int32_t width = static_cast<int32_t>(std::lround(mascotWidth_ * scale));
-    const int32_t height = static_cast<int32_t>(std::lround(MascotHeightDip() * scale));
+    const int32_t height = static_cast<int32_t>(std::lround(PetHeightDip() * scale));
     const int32_t margin = static_cast<int32_t>(std::lround(kDefaultEdgeMargin * scale));
     anchor_ = PointI{primary.work.right - width - margin, primary.work.bottom - height - margin};
     layoutValid_ = false;

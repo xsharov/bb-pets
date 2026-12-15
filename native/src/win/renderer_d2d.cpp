@@ -127,6 +127,7 @@ bool Renderer::Initialize() {
     }
     badgeFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     badgeFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    badgeFormat_->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_DEFAULT, 0, 0);
     memoryDc_ = CreateCompatibleDC(nullptr);
     return memoryDc_ != nullptr && CreateTarget();
 }
@@ -416,25 +417,30 @@ void Renderer::DrawIcon(PillIcon icon, const D2D1_RECT_F& box, const Palette& pa
     }
 }
 
-void Renderer::DrawChevron(const D2D1_RECT_F& box, bool down, const D2D1_COLOR_F& color, float opacity) {
-    const float size = box.right - box.left;
-    auto at = [&](float x, float y) { return D2D1::Point2F(box.left + x * size, box.top + y * size); };
+void Renderer::DrawToolbarIcon(ToolbarIcon icon, PointF center, const D2D1_COLOR_F& color) {
+    auto at = [&](float x, float y) { return D2D1::Point2F(center.x + x, center.y + y); };
     ComPtr<ID2D1PathGeometry> path;
     ComPtr<ID2D1GeometrySink> sink;
     if (FAILED(d2dFactory_->CreatePathGeometry(&path)) || FAILED(path->Open(&sink))) {
         return;
     }
-    const float y0 = down ? 0.4f : 0.6f;
-    const float y1 = down ? 0.6f : 0.4f;
-    sink->BeginFigure(at(0.32f, y0), D2D1_FIGURE_BEGIN_HOLLOW);
-    sink->AddLine(at(0.5f, y1));
-    sink->AddLine(at(0.68f, y0));
+    bool started = false;
+    auto move = [&](float x, float y) {
+        if (started) sink->EndFigure(D2D1_FIGURE_END_OPEN);
+        sink->BeginFigure(at(x, y), D2D1_FIGURE_BEGIN_HOLLOW);
+        started = true;
+    };
+    auto line = [&](float x, float y) { sink->AddLine(at(x, y)); };
+    auto curve = [&](float x1, float y1, float x2, float y2, float x, float y) {
+        sink->AddBezier(D2D1::BezierSegment(at(x1, y1), at(x2, y2), at(x, y)));
+    };
+    toolbar::TraceIcon(icon, move, line, curve);
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
     sink->Close();
     ComPtr<ID2D1StrokeStyle> style;
     const D2D1_STROKE_STYLE_PROPERTIES properties = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
     d2dFactory_->CreateStrokeStyle(properties, nullptr, 0, &style);
-    target_->DrawGeometry(path.Get(), Brush(color, opacity), 1.6f, style.Get());
+    target_->DrawGeometry(path.Get(), Brush(color, 1.0f), toolbar::kStroke, style.Get());
 }
 
 void Renderer::DrawPet(const RectF& rect, const SpriteFrame& frame, float opacity) {
@@ -547,19 +553,28 @@ void Renderer::DrawPillContent(const PillVisual& pill, const Palette& palette) {
     }
 }
 
-void Renderer::DrawBadge(const BadgeVisual& badge) {
-    const Palette palette = Palette::For(dark_);
-    const float size = badge.rect.right - badge.rect.left;
-    const D2D1_ROUNDED_RECT shape = D2D1::RoundedRect(ToD2D(badge.rect), kButtonRadius, kButtonRadius);
-    FillMaterial(shape, palette, 1.0f, badge.hovered);
-    const D2D1_COLOR_F tone = palette.Tone(badge.tone);
-    if (badge.chevronDown || badge.chevronUp) {
-        DrawChevron(Inflate(ToD2D(badge.rect), -3.0f, -3.0f), badge.chevronDown, palette.text, 1.0f);
+void Renderer::DrawToolbar(const ToolbarVisual& bar) {
+    if (partial_ && (bar.rect.top - 2) * scale_ >= partialRect_.bottom) {
         return;
     }
-    if (IDWriteTextLayout* layout = Layout(badge.text, badgeFormat_.Get(), size, false)) {
-        layout->SetMaxHeight(size);
-        target_->DrawTextLayout(D2D1::Point2F(badge.rect.left, badge.rect.top), layout, Brush(tone, 1.0f), D2D1_DRAW_TEXT_OPTIONS_NONE);
+    const Palette palette = Palette::For(dark_);
+    const toolbar::Parts parts(bar, bar.rect.left, bar.rect.top);
+    FillMaterial(D2D1::RoundedRect(ToD2D(bar.rect), metrics::kToolbarRadius, metrics::kToolbarRadius), palette, 1.0f, false);
+    if (bar.hovered != ToolbarButton::None) {
+        target_->FillRoundedRectangle(D2D1::RoundedRect(ToD2D(parts.highlight), kButtonRadius, kButtonRadius), Brush(palette.hoverOverlay, 1.0f));
+    }
+    target_->FillRectangle(ToD2D(parts.divider), Brush(palette.border, 1.0f));
+    DrawToolbarIcon(ToolbarIcon::NewThread, parts.compose, palette.text);
+    DrawToolbarIcon(bar.activity, parts.activity, palette.text);
+    if (bar.badge.empty()) {
+        return;
+    }
+    const auto badge = D2D1::RoundedRect(ToD2D(parts.badge), toolbar::kBadgeRadius, toolbar::kBadgeRadius);
+    target_->DrawRoundedRectangle(badge, Brush(palette.material, 1.0f), 2.0f);
+    target_->FillRoundedRectangle(badge, Brush(palette.blue, 1.0f));
+    if (IDWriteTextLayout* layout = Layout(bar.badge, badgeFormat_.Get(), parts.badge.right - parts.badge.left, false)) {
+        layout->SetMaxHeight(parts.badge.bottom - parts.badge.top);
+        target_->DrawTextLayout(D2D1::Point2F(parts.badge.left, parts.badge.top), layout, Brush(palette.material, 1.0f), D2D1_DRAW_TEXT_OPTIONS_NONE);
     }
 }
 

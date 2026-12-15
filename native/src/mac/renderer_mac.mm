@@ -128,18 +128,26 @@ struct PillLayers {
     float subtitleWidth = 0.0f;
 };
 
-struct BadgeLayers {
+struct ToolbarLayers {
     CALayer* container = nil;
     MaterialLayers material;
     CALayer* content = nil;
+    CALayer* label = nil;
     int version = -1;
-    float size = -1.0f;
-    bool hovered = false;
-    std::wstring text;
-    bool chevronDown = false;
-    bool chevronUp = false;
-    SessionStatus tone = SessionStatus::Idle;
+    ToolbarButton hovered = ToolbarButton::None;
+    ToolbarIcon activity = ToolbarIcon::Down;
+    std::wstring badge;
 };
+
+void DrawToolbarIcon(CGContextRef context, ToolbarIcon icon, PointF center) {
+    auto move = [&](float x, float y) { CGContextMoveToPoint(context, center.x + x, center.y + y); };
+    auto line = [&](float x, float y) { CGContextAddLineToPoint(context, center.x + x, center.y + y); };
+    auto curve = [&](float x1, float y1, float x2, float y2, float x, float y) {
+        CGContextAddCurveToPoint(context, center.x + x1, center.y + y1, center.x + x2, center.y + y2, center.x + x, center.y + y);
+    };
+    toolbar::TraceIcon(icon, move, line, curve);
+    CGContextStrokePath(context);
+}
 
 void CreateMaterial(MaterialLayers& material, CALayer* parent) {
     for (int i = kShadowLayers; i >= 1; --i) {
@@ -163,7 +171,7 @@ struct Renderer::Scene {
     std::vector<PillLayers> pills;
     size_t pillsUsed = 0;
     CALayer* pet = nil;
-    BadgeLayers badge;
+    ToolbarLayers toolbar;
     NSMutableArray* order = [NSMutableArray array];
     NSArray* applied = @[];
     float scale = 2.0f;
@@ -682,53 +690,71 @@ void Renderer::DrawPill(const PillVisual& pill) {
     [scene.order addObject:layers.container];
 }
 
-void Renderer::DrawBadge(const BadgeVisual& badge) {
+void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     Scene& scene = *scene_;
-    BadgeLayers& layers = scene.badge;
+    ToolbarLayers& layers = scene.toolbar;
     if (layers.container == nil) {
         layers.container = NewLayer(nil);
         CreateMaterial(layers.material, layers.container);
         layers.content = NewLayer(layers.container);
+        layers.label = NewLayer(layers.container);
     }
-    const float size = badge.rect.right - badge.rect.left;
-    Place(layers.container, ToCG(badge.rect));
-    const bool reshaped = layers.version != scene.version || layers.size != size;
-    if (reshaped || layers.hovered != badge.hovered) {
-        scene.ConfigureMaterial(layers.material, CGRectMake(0, 0, size, size), kButtonRadius, badge.hovered);
-        layers.hovered = badge.hovered;
-    }
-    if (reshaped || layers.text != badge.text || layers.chevronDown != badge.chevronDown || layers.chevronUp != badge.chevronUp || layers.tone != badge.tone) {
-        layers.text = badge.text;
-        layers.chevronDown = badge.chevronDown;
-        layers.chevronUp = badge.chevronUp;
-        layers.tone = badge.tone;
-        if (badge.chevronDown || badge.chevronUp) {
-            const bool down = badge.chevronDown;
-            const Color ink = scene.palette.text;
-            const float box = size - 6.0f;
-            layers.content.contents = scene.Drawing(down ? L"chevron-down" : L"chevron-up", CGSizeMake(box, box), ^(CGContextRef context) {
-                const CGFloat y0 = down ? 0.4 : 0.6;
-                const CGFloat y1 = down ? 0.6 : 0.4;
-                const CGPoint points[] = {CGPointMake(0.32 * box, y0 * box), CGPointMake(0.5 * box, y1 * box), CGPointMake(0.68 * box, y0 * box)};
-                CGContextSetRGBStrokeColor(context, ink.r, ink.g, ink.b, ink.a);
-                CGContextSetLineWidth(context, 1.6);
-                CGContextSetLineCap(context, kCGLineCapRound);
-                CGContextSetLineJoin(context, kCGLineJoinRound);
-                CGContextAddLines(context, points, std::size(points));
-                CGContextStrokePath(context);
-            });
-            Place(layers.content, CGRectMake(3.0f, 3.0f, box, box));
-        } else {
-            const Color tone = scene.palette.Tone(badge.tone);
-            const wchar_t tag = L'0' + static_cast<int>(badge.tone);
-            const TextImage text = scene.Text(badge.text, (__bridge CTFontRef)scene.badgeFont, size, tone, tag);
-            layers.content.contents = text.image;
-            Place(layers.content, CGRectMake(Snap((size - text.width) * 0.5f, scale_), Snap((size - text.height) * 0.5f, scale_), text.width, text.height));
-        }
-        layers.version = scene.version;
-        layers.size = size;
-    }
+    Place(layers.container, ToCG(bar.rect));
     [scene.order addObject:layers.container];
+    const CGRect bounds = CGRectMake(0, 0, metrics::kToolbarWidth, metrics::kToolbarHeight);
+    if (layers.version != scene.version) {
+        scene.ConfigureMaterial(layers.material, bounds, metrics::kToolbarRadius, false);
+        Place(layers.content, bounds);
+    } else if (layers.hovered == bar.hovered && layers.activity == bar.activity && layers.badge == bar.badge) {
+        return;
+    }
+    layers.version = scene.version;
+    layers.hovered = bar.hovered;
+    layers.activity = bar.activity;
+    layers.badge = bar.badge;
+    const MacPalette palette = scene.palette;
+    const toolbar::Parts parts(bar, 0, 0);
+    const bool highlight = bar.hovered != ToolbarButton::None;
+    const bool hasBadge = !bar.badge.empty();
+    const ToolbarIcon activity = bar.activity;
+    const std::wstring key = L"toolbar" + std::to_wstring(static_cast<int>(bar.hovered)) + std::to_wstring(static_cast<int>(activity)) + std::to_wstring(bar.badge.size());
+    layers.content.contents = scene.Drawing(key, bounds.size, ^(CGContextRef context) {
+        auto fill = [&](const Color& color) { CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a); };
+        if (highlight) {
+            CGPathRef path = CGPathCreateWithRoundedRect(ToCG(parts.highlight), kButtonRadius, kButtonRadius, nullptr);
+            CGContextAddPath(context, path);
+            fill(palette.hoverOverlay);
+            CGContextFillPath(context);
+            CGPathRelease(path);
+        }
+        fill(palette.border);
+        CGContextFillRect(context, ToCG(parts.divider));
+        CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
+        CGContextSetLineWidth(context, toolbar::kStroke);
+        CGContextSetLineCap(context, kCGLineCapRound);
+        CGContextSetLineJoin(context, kCGLineJoinRound);
+        DrawToolbarIcon(context, ToolbarIcon::NewThread, parts.compose);
+        DrawToolbarIcon(context, activity, parts.activity);
+        if (hasBadge) {
+            CGPathRef path = CGPathCreateWithRoundedRect(ToCG(parts.badge), toolbar::kBadgeRadius, toolbar::kBadgeRadius, nullptr);
+            CGContextAddPath(context, path);
+            CGContextSetRGBStrokeColor(context, palette.material.r, palette.material.g, palette.material.b, palette.material.a);
+            CGContextSetLineWidth(context, 2.0);
+            CGContextStrokePath(context);
+            CGContextAddPath(context, path);
+            fill(palette.blue);
+            CGContextFillPath(context);
+            CGPathRelease(path);
+        }
+    });
+    layers.label.hidden = !hasBadge;
+    if (hasBadge) {
+        const RectF& badge = parts.badge;
+        const TextImage text = scene.Text(bar.badge, (__bridge CTFontRef)scene.badgeFont, badge.right - badge.left, palette.material, L'g');
+        layers.label.contents = text.image;
+        Place(layers.label, CGRectMake(Snap((badge.left + badge.right - text.width) * 0.5f, scale_),
+                                       Snap((badge.top + badge.bottom - text.height) * 0.5f, scale_), text.width, text.height));
+    }
 }
 
 }

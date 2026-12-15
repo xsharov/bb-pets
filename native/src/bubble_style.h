@@ -2,13 +2,12 @@
 
 #include "geometry.h"
 #include "overlay_metrics.h"
-#include "session_model.h"
 
 namespace cp::bubble {
 
 inline constexpr float kTitleSize = 13.0f;
 inline constexpr float kSubtitleSize = 12.0f;
-inline constexpr float kBadgeTextSize = 11.5f;
+inline constexpr float kBadgeTextSize = 10.0f;
 inline constexpr float kLineHeight = 16.0f;
 inline constexpr float kLineGap = 2.0f;
 inline constexpr float kPaddingX = 12.0f;
@@ -40,16 +39,6 @@ struct Palette {
     Color red;
     Color blue;
     Color hoverOverlay;
-
-    Color Tone(SessionStatus status) const {
-        switch (status) {
-        case SessionStatus::Running: return blue;
-        case SessionStatus::Waiting: return orange;
-        case SessionStatus::Failed: return red;
-        case SessionStatus::Review: return green;
-        default: return text;
-        }
-    }
 
     static constexpr Palette For(bool dark) {
         auto rgb = [](uint32_t value, float alpha = 1.0f) {

@@ -21,6 +21,7 @@ struct OverlayCallbacks {
     std::function<void(const Notice&, PointI)> noticeMenu;
     std::function<void(PointI)> contextMenu;
     std::function<void()> mascotClicked;
+    std::function<void()> newThread;
     std::function<void(bool)> activityVisibilityRequested;
     std::function<void(const std::wstring&, PointI)> positionChanged;
 };
@@ -52,13 +53,14 @@ public:
     PointI Anchor() const { return anchor_; }
 
 private:
-    enum class HitPart : uint8_t { None, Mascot, Badge, Pill, Peek, Dismiss };
+    enum class HitPart : uint8_t { None, Mascot, NewThread, Activity, Pill, Peek, Dismiss };
     enum class LayoutChange : uint8_t { None, Moved, Geometry };
 
     struct Hit {
         HitPart part = HitPart::None;
         int pill = -1;
         bool operator==(const Hit&) const = default;
+        bool IsTray() const { return part == HitPart::Pill || part == HitPart::Peek || part == HitPart::Dismiss; }
     };
 
     struct LagRange {
@@ -75,6 +77,7 @@ private:
         RectI movable = {};
         RectI window = {};
         RectF mascot = {};
+        RectF toolbar = {};
         float trayLeft = 0.0f;
         float trayWidth = 0.0f;
         float trayNearEdge = 0.0f;
@@ -114,6 +117,7 @@ private:
     void SyncPills();
     void PreserveOrderWhileHovered(std::vector<Notice>& notices) const;
     float MascotHeightDip() const;
+    float PetHeightDip() const;
     int VisibleNoticeCount() const;
     int ExpandedCapacity() const;
     bool Expanded() const;
@@ -134,10 +138,6 @@ private:
     void RefreshAnim(int64_t now);
     void UpdateLook(int64_t now);
     bool LookEligible() const;
-    std::optional<RectF> BadgeRect() const;
-    RectF BadgeArea() const;
-    bool BadgeVisible() const;
-    bool BadgeWanted() const;
     float ShimmerPhase(int64_t now) const;
     bool HasVisibleLoading() const;
     RectI DipToWindowPx(const RectF& rect) const;
@@ -154,7 +154,6 @@ private:
     void StartSnap(PointI cursor);
     LayoutChange StepSnap(double now);
     void PersistPosition();
-    void ActivateBadge();
 
     OverlayCallbacks callbacks_;
     Renderer renderer_;
@@ -188,7 +187,6 @@ private:
 
     Hit hover_;
     bool hoverMascot_ = false;
-    int64_t badgeHoldUntilMs_ = 0;
     bool collapsePending_ = false;
 
     bool pressed_ = false;

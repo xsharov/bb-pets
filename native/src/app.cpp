@@ -106,6 +106,10 @@ bool App::Initialize() {
     callbacks.noticeMenu = [this](const Notice& notice, PointI screen) { ShowNoticeMenu(notice, screen); };
     callbacks.contextMenu = [this](PointI screen) { ShowContextMenu(screen); };
     callbacks.mascotClicked = [this] { platform_.ActivateBB(); };
+    callbacks.newThread = [this] {
+        platform_.ActivateBB();
+        monitor_.NewThread();
+    };
     callbacks.activityVisibilityRequested = [this](bool visible) { SetActivityVisible(visible); };
     callbacks.positionChanged = [this](const std::wstring& monitorKey, PointI anchor) {
         StorePosition(settings_, monitorKey, anchor);

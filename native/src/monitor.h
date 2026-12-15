@@ -25,6 +25,7 @@ public:
     bool Start(std::function<void()> changed);
     void Stop();
     PetUpdate TakeUpdate();
+    void NewThread();
     void Open(const std::string& id);
     void Report(bool visible, size_t count, bool sprite);
 

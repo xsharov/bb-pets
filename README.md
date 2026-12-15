@@ -33,8 +33,8 @@ If `bb` is on your PATH, `bb plugin install .` works too. BB starts the pet auto
 | Hover over the stack | Expand up to four notifications, then scroll through the rest |
 | Click × | Dismiss this turn |
 | Right-click a notification | Open, dismiss or mute that thread |
-| Click the small button on the stack | Collapse the stack or tuck it into a counter next to the pet |
-| Click the counter | Restore the stack |
+| Click the pencil under the pet | Open the new thread composer in connected BB clients and focus the prompt |
+| Click the arrow or bell next to the pencil | Hide or restore the stack. The bell shows the number of hidden thread notifications |
 | Click the pet | Bring BB Desktop forward |
 | Drag the pet | Move it and remember its position on this monitor |
 | Release while holding Alt or Option | Snap to a corner or the middle of a screen edge |

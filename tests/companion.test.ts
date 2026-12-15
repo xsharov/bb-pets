@@ -9,10 +9,12 @@ import { connectOverlay, type Companion } from '../src/companion.ts'
 
 function fixture() {
   const calls: unknown[] = []
+  const signals: unknown[] = []
   const warnings: string[] = []
   let listeners = 0
   const bb = {
     log: { warn: (line: string) => warnings.push(line) },
+    realtime: { publish: (channel: string, payload: unknown) => signals.push({ channel, payload }) },
     sdk: {
       subscribe() {
         listeners++
@@ -44,8 +46,17 @@ function fixture() {
   })
   const done = connectOverlay(bb, child as unknown as ChildProcessWithoutNullStreams, controller.signal,
     { theme: 'auto', showTitles: false }, current => { pet = current })
-  return { calls, warnings, child, controller, done, messages, pet, listeners: () => listeners }
+  return { calls, signals, warnings, child, controller, done, messages, pet, listeners: () => listeners }
 }
+
+test('new thread works before the thread list loads and sends no thread data', async () => {
+  const f = fixture()
+  f.child.stdout.write('{"newThread":false}\n{"newThread":"true"}\n{"newThread":true}\n')
+  assert.deepEqual(f.signals, [{ channel: 'new-thread', payload: null }])
+  assert.deepEqual(f.calls, [])
+  f.controller.abort()
+  await f.done
+})
 
 test('live settings redact titles before sending and opening only accepts known threads', async () => {
   const f = fixture()

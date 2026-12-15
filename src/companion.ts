@@ -71,7 +71,9 @@ export async function connectOverlay(
     if (stopping || line.length > 1024) return
     let message
     try { message = JSON.parse(line) } catch { return }
-    if (typeof message?.open === 'string' && threads.some(row => row.id === message.open)) {
+    if (message?.newThread === true) {
+      bb.realtime.publish('new-thread', null)
+    } else if (typeof message?.open === 'string' && threads.some(row => row.id === message.open)) {
       void bb.sdk.threads.open({ threadId: message.open, file: null })
         .then(({ delivered }) => {
           if (!delivered && !stopping) bb.log.warn('No BB client is connected to open the thread.')

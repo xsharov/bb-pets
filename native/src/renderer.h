@@ -3,7 +3,7 @@
 #include "animation.h"
 #include "bubble_style.h"
 #include "geometry.h"
-#include "session_model.h"
+#include "toolbar.h"
 
 #include <cstdint>
 #include <memory>
@@ -43,15 +43,6 @@ struct PillVisual {
     bool contentVisible = true;
 };
 
-struct BadgeVisual {
-    RectF rect = {};
-    std::wstring text;
-    bool chevronDown = false;
-    bool chevronUp = false;
-    SessionStatus tone = SessionStatus::Idle;
-    bool hovered = false;
-};
-
 class Renderer {
 public:
 #if defined(__APPLE__)
@@ -85,7 +76,7 @@ public:
     void DrawPet(const RectF& rect, const SpriteFrame& frame, float opacity);
     void DrawPetPlaceholder(const RectF& rect);
     void DrawPill(const PillVisual& pill);
-    void DrawBadge(const BadgeVisual& badge);
+    void DrawToolbar(const ToolbarVisual& bar);
 
     static RectF DismissRect(const RectF& pill) { return bubble::DismissRect(pill); }
 
@@ -102,7 +93,7 @@ private:
     void FillMaterial(const D2D1_ROUNDED_RECT& shape, const Palette& palette, float opacity, bool hovered);
     void DrawPillContent(const PillVisual& pill, const Palette& palette);
     void DrawIcon(PillIcon icon, const D2D1_RECT_F& box, const Palette& palette, float opacity);
-    void DrawChevron(const D2D1_RECT_F& box, bool down, const D2D1_COLOR_F& color, float opacity);
+    void DrawToolbarIcon(ToolbarIcon icon, PointF center, const D2D1_COLOR_F& color);
 
     ComPtr<ID2D1Factory1> d2dFactory_;
     ComPtr<IDWriteFactory> writeFactory_;

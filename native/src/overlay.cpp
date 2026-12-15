@@ -65,7 +65,7 @@ void Overlay::OnTimer(uint32_t id) {
         LogLine("collapse timer hover=" + std::to_string(static_cast<int>(hover_.part)));
         window_.KillTimer(kCollapseTimer);
         collapsePending_ = false;
-        if (!(hover_.part == HitPart::Pill || hover_.part == HitPart::Peek || hover_.part == HitPart::Dismiss || hover_.part == HitPart::Badge)) {
+        if (!hover_.IsTray()) {
             SetExpanded(false);
         }
     }
@@ -103,8 +103,7 @@ void Overlay::Hide() {
 }
 
 void Overlay::PreserveOrderWhileHovered(std::vector<Notice>& notices) const {
-    const bool trayHovered = hover_.part == HitPart::Pill || hover_.part == HitPart::Peek || hover_.part == HitPart::Dismiss || hover_.part == HitPart::Badge;
-    if (!expanded_ && !trayHovered) {
+    if (!expanded_ && !hover_.IsTray()) {
         return;
     }
     std::vector<Notice> ordered;
@@ -279,9 +278,6 @@ void Overlay::Render(bool full) {
         mascot.right += 2.0f;
         mascot.bottom += 2.0f;
         partial = DipToWindowPx(mascot);
-        if (BadgeVisible()) {
-            partial = UnionRect(partial, DipToWindowPx(BadgeArea()));
-        }
         for (const PillState& pill : pills_) {
             if (pill.notice.loading && pill.contentVisible && pill.opacity > 0.05f) {
                 const RectF rect = PillRect(pill);
@@ -335,20 +331,19 @@ void Overlay::Paint() {
     } else {
         renderer_.DrawPetPlaceholder(layout_.mascot);
     }
-    if (BadgeVisible()) {
-        BadgeVisual badge;
-        badge.rect = BadgeArea();
-        badge.hovered = hover_.part == HitPart::Badge;
-        const int count = static_cast<int>(notices_.size());
-        if (!activityVisible_ || Expanded()) {
-            badge.text = std::to_wstring(count);
-            badge.tone = notices_.front().kind == NoticeKind::Greeting ? SessionStatus::Idle : notices_.front().status;
-        } else {
-            badge.chevronDown = layout_.trayAbove;
-            badge.chevronUp = !layout_.trayAbove;
+    ToolbarVisual bar;
+    bar.rect = layout_.toolbar;
+    if (hover_.part == HitPart::NewThread) bar.hovered = ToolbarButton::NewThread;
+    if (hover_.part == HitPart::Activity) bar.hovered = ToolbarButton::Activity;
+    bar.activity = activityVisible_ == layout_.trayAbove ? ToolbarIcon::Down : ToolbarIcon::Up;
+    if (!activityVisible_ || Expanded()) {
+        const auto count = std::count_if(notices_.begin(), notices_.end(), [](const Notice& notice) { return notice.kind == NoticeKind::Session; });
+        if (count > 0) {
+            bar.badge = count > 99 ? L"99+" : std::to_wstring(count);
+            if (!activityVisible_) bar.activity = ToolbarIcon::Bell;
         }
-        renderer_.DrawBadge(badge);
     }
+    renderer_.DrawToolbar(bar);
     paintedFrame_ = frame;
 }
 

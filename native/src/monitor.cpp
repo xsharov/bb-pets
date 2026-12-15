@@ -146,6 +146,12 @@ PetUpdate SessionMonitor::TakeUpdate() {
     return std::exchange(pending_, {});
 }
 
+void SessionMonitor::NewThread() {
+    Json message = Json::MakeObject();
+    message.set("newThread", Json::MakeBool(true));
+    Send(message);
+}
+
 void SessionMonitor::Open(const std::string& id) {
     Json message = Json::MakeObject();
     message.set("open", Json::MakeString(id));
