@@ -15,7 +15,19 @@ Pip, a tiny blue courier, comes with the plugin. The screenshots show the Window
 
 Use BB Desktop 0.52.0 or later on Windows 10 or 11 x64. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
 
-1. Download **bb-pets-0.1.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest). GitHub’s source archives require a native build.
+With Git on your PATH, run this in PowerShell to install the latest compatible 0.x release directly from GitHub.
+
+```powershell
+& "$HOME\.bb\bin\bb.cmd" plugin install "git:https://github.com/xsharov/bb-pets.git@semver:0.x"
+```
+
+Use `bb plugin update pets` to get future releases. Keep the version selector in the install command. The Windows executable ships in release tags starting with v0.2.0. The development branch requires a native build.
+
+If you already installed from a ZIP, BB 0.52 requires removing that installation before switching to Git. Removal clears plugin data. First save a copy of `~/.bb/plugins/pets/files/settings.json` and note your theme and title settings. You can also keep updating from ZIPs.
+
+### Install from a ZIP
+
+1. Download **bb-pets-0.2.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open PowerShell in the folder containing `package.json` and run the following command.
 
@@ -57,7 +69,7 @@ bb plugin disable pets
 bb plugin enable pets
 ```
 
-Use `bb pets show` after closing the pet from its menu. To upgrade, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove pets`. The extracted folder remains on disk.
+Use `bb pets show` after closing the pet from its menu. To upgrade a ZIP installation, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove pets`. The extracted folder remains on disk.
 
 ## How it works
 
@@ -78,6 +90,6 @@ npm run test:overlay
 npm run package
 ```
 
-The build produces the native companion in `bin/` and the BB server bundle in `dist/`. The overlay test briefly displays sample threads with isolated preferences. The packaging command writes a ZIP to `release/`. To install from source, run `bb plugin install .` after building. Disable the plugin before rebuilding an in-use Windows executable.
+The build produces the native companion in `bin/` and the BB server and app bundles in `dist/`. The overlay test briefly displays sample threads with isolated preferences. The packaging command writes a ZIP to `release/`. To install from source, run `bb plugin install .` after building. Disable the plugin before rebuilding an in-use Windows executable.
 
 Run `node tools/make-pip.mjs` to regenerate the original sprite sheet and desktop icons.
