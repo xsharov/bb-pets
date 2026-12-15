@@ -1,0 +1,79 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { PassThrough } from 'node:stream'
+import { setImmediate } from 'node:timers/promises'
+import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { connectOverlay, type Companion } from '../src/companion.ts'
+
+function fixture() {
+  const calls: unknown[] = []
+  const warnings: string[] = []
+  let listeners = 0
+  const bb = {
+    log: { warn: (line: string) => warnings.push(line) },
+    sdk: {
+      subscribe() {
+        listeners++
+        return () => listeners--
+      },
+      threads: {
+        list: async () => [{
+          id: 'thread-1', title: 'Private thread', status: 'active', activity: {}, runtime: {},
+          createdAt: 1, updatedAt: 2, statusChangedAt: 2, latestAttentionAt: 0,
+        }],
+        async open(input: unknown) {
+          calls.push(input)
+          return { delivered: 1 }
+        },
+      },
+    },
+  } as unknown as BbPluginApi
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(),
+    exitCode: null as number | null, signalCode: null,
+  })
+  const controller = new AbortController()
+  let pet!: Companion
+  const messages: string[] = []
+  child.stdin.on('data', data => messages.push(data.toString()))
+  child.stdin.once('finish', () => {
+    child.exitCode = 0
+    child.emit('close', 0)
+  })
+  const done = connectOverlay(bb, child as unknown as ChildProcessWithoutNullStreams, controller.signal,
+    { theme: 'auto', showTitles: false }, current => { pet = current })
+  return { calls, warnings, child, controller, done, messages, pet, listeners: () => listeners }
+}
+
+test('live settings redact titles before sending and opening only accepts known threads', async () => {
+  const f = fixture()
+  await setImmediate()
+  assert.equal(f.listeners(), 2)
+  assert.ok(!f.messages.join('').includes('Private thread'))
+  assert.equal(JSON.parse(f.messages.at(-1)!).threads[0].title, '')
+  f.child.stdout.write('invalid JSON\nnull\n{"open":"other"}\n{"open":"thread-')
+  f.child.stdout.write('1"}\n{"visible":true,"notices":1,"sprite":true}\n')
+  assert.deepEqual(f.calls, [{ threadId: 'thread-1', file: null }])
+  assert.equal(f.pet.status(), 'Visible · sprite loaded · 1 notification')
+  f.pet.configure({ theme: 'dark', showTitles: true })
+  f.pet.show(false)
+  const last = JSON.parse(f.messages.at(-1)!)
+  assert.equal(last.threads[0].title, 'Private thread')
+  assert.equal(last.theme, 'dark')
+  assert.equal(last.visible, false)
+  f.controller.abort()
+  await f.done
+  assert.equal(f.listeners(), 0)
+  assert.equal(f.child.stdin.writableEnded, true)
+  assert.deepEqual(f.warnings, [])
+})
+
+test('unexpected companion exit fails the service and releases both subscriptions', async () => {
+  const f = fixture()
+  f.child.exitCode = 1
+  f.child.emit('close', 1)
+  await assert.rejects(f.done, /exited unexpectedly/)
+  assert.equal(f.listeners(), 0)
+})

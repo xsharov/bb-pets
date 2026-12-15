@@ -1,0 +1,30 @@
+{
+  "name": "bb-plugin-pets",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["bb-plugin", "pets", "notifications"],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "BB Pets",
+    "description": "A desktop companion for BB threads. Watch progress, see when an agent needs you and jump back into a conversation.",
+    "branding": { "icon": "PawPrint" },
+    "server": "./src/server.ts",
+    "skills": []
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "package": "node tools/build.mjs --package",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:overlay": "node tests/overlay.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

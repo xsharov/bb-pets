@@ -1,0 +1,78 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { connectOverlay, startOverlay, type Companion } from './companion.ts'
+
+export default function plugin(bb: BbPluginApi) {
+  const binary = process.platform === 'win32' ? '../bin/bb-pets.exe'
+    : process.platform === 'darwin' ? '../bin/BBPets.app/Contents/MacOS/BBPets' : undefined
+  if (!binary) {
+    bb.status.needsConfiguration('BB Pets requires a local BB server on Windows or macOS.')
+    return
+  }
+  const executable = fileURLToPath(new URL(binary, import.meta.url))
+  const builtins = fileURLToPath(new URL('../assets/pets', import.meta.url))
+  if (!existsSync(executable)) {
+    bb.status.needsConfiguration('Native companion missing. Run npm run build or install the archive for your platform.')
+    return
+  }
+
+  const settings = bb.settings.define({
+    showTitles: { type: 'boolean', label: 'Show thread titles on the desktop', default: true },
+    theme: {
+      type: 'select', label: 'Notification theme', options: ['auto', 'light', 'dark'], default: 'auto',
+      experimental_optionLabels: { auto: 'System', light: 'Light', dark: 'Dark' },
+    },
+  })
+  let pet: Companion | undefined
+  let restart: (() => void) | undefined
+  settings.onChange(next => pet?.configure(next))
+
+  bb.background.service('companion', {
+    async start(signal) {
+      const directory = bb.storage.experimental_directory()
+      while (!signal.aborted) {
+        const options = await settings.get()
+        if (signal.aborted) return
+        const child = startOverlay(executable, builtins, directory)
+        try {
+          await connectOverlay(bb, child, signal, options, current => { pet = current })
+        } finally {
+          pet = undefined
+        }
+        if (signal.aborted) return
+        await new Promise<void>(resolve => {
+          const resume = () => {
+            signal.removeEventListener('abort', resume)
+            restart = undefined
+            resolve()
+          }
+          restart = resume
+          signal.addEventListener('abort', resume, { once: true })
+        })
+      }
+    },
+  })
+
+  bb.cli.register({
+    name: 'pets',
+    summary: 'Control the BB desktop pet',
+    commands: [
+      { name: 'show', summary: 'Show the pet', usage: 'bb pets show' },
+      { name: 'hide', summary: 'Hide the pet in the tray', usage: 'bb pets hide' },
+      { name: 'status', summary: 'Check the pet without exposing thread titles', usage: 'bb pets status' },
+    ],
+    async run(argv) {
+      const [action = 'status'] = argv
+      if (argv.length > 1 || !['show', 'hide', 'status'].includes(action)) {
+        const help = 'Usage: bb pets [show|hide|status]\n'
+        return action === '--help' ? { exitCode: 0, stdout: help } : { exitCode: 1, stderr: help }
+      }
+      if (action === 'status') return { exitCode: 0, stdout: (pet?.status() ?? (restart ? 'Closed' : 'Starting')) + '\n' }
+      if (pet) pet.show(action === 'show')
+      else if (action === 'show' && restart) restart()
+      else if (!restart) return { exitCode: 1, stderr: 'BB Pets is starting. Try again shortly.\n' }
+      return { exitCode: 0 }
+    },
+  })
+}
