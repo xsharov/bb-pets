@@ -1,57 +1,17 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import { test, type TestContext } from 'node:test'
+import { createInterface } from 'node:readline'
+import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { WebSocketServer } from 'ws'
 import { openCodex, watchCodex } from '../src/codex.ts'
 import { observeCodex } from '../src/codexLive.ts'
-import type { PetThread } from '../src/threads.ts'
-
-const id = (n: number) => '01980932-c845-7123-abcd-' + String(n).padStart(12, '0')
-const second = Math.floor(Date.now() / 1000)
-const now = second * 1000
-
-function temporaryHome(t: TestContext, beforeCleanup?: () => void) {
-  const home = mkdtempSync(join(tmpdir(), 'bb pets #'))
-  t.after(() => {
-    beforeCleanup?.()
-    rmSync(home, { recursive: true, force: true })
-  })
-  return home
-}
-
-function fixture(t: TestContext, beforeCreate?: (home: string) => void) {
-  const home = temporaryHome(t, () => {
-    state.close()
-    history.close()
-  })
-  beforeCreate?.(home)
-  const state = new DatabaseSync(join(home, 'state_5.sqlite'))
-  const history = new DatabaseSync(join(home, 'thread_history_1.sqlite'))
-  state.exec(`
-    PRAGMA journal_mode=WAL;
-    CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT, name TEXT, rollout_path TEXT, source TEXT DEFAULT 'vscode',
-      thread_source TEXT DEFAULT 'user', originator TEXT DEFAULT 'Codex Desktop', updated_at INTEGER,
-      archived INTEGER DEFAULT 0, attached_thread_parent_id TEXT);
-    CREATE TABLE thread_read_receipts(thread_id TEXT PRIMARY KEY, first_unread_turn TEXT)`)
-  history.exec(`
-    PRAGMA journal_mode=WAL;
-    CREATE TABLE thread_turns (thread_id TEXT, turn_id TEXT, rollout_ordinal INTEGER, status TEXT,
-      started_at INTEGER, completed_at INTEGER, UNIQUE(thread_id, rollout_ordinal))`)
-  function put(n: number, status: string, unread = false, age = 0, turn = 1) {
-    state.prepare('INSERT OR IGNORE INTO threads(id, name, title, updated_at) VALUES (?, ?, ?, ?)')
-      .run(id(n), ' Build\n  desktop ', 'Fallback', second - age)
-    state.prepare('INSERT OR REPLACE INTO thread_read_receipts VALUES (?, ?)').run(id(n), unread ? 'unread' : null)
-    history.prepare('INSERT OR REPLACE INTO thread_turns VALUES (?, ?, ?, ?, ?, ?)')
-      .run(id(n), 'turn-' + turn, turn, status, second - age, status === 'inProgress' ? null : second - age)
-  }
-  return { home, put, state, history }
-}
+import type { PetThread } from '../src/petThread.ts'
+import { fixture, id, now, second, temporaryHome } from './codexFixture.ts'
 
 test('reads only desktop activity and recent unread outcomes, excluding BB and attached threads', t => {
   const { home, put, state } = fixture(t)
@@ -207,4 +167,32 @@ test('reads live approval and input flags without resuming or controlling Codex 
   await setImmediate()
   assert.equal(live.waiting.size, 0)
   assert.deepEqual(calls, ['initialize', 'initialized', 'thread/list'])
+})
+
+test('standalone reads only Codex, honors title changes and exits when the pet closes', { timeout: 8000 }, async t => {
+  const { home, put, state } = fixture(t)
+  put(1, 'inProgress')
+  put(2, 'completed', true)
+  state.prepare("UPDATE threads SET originator='bb' WHERE id=?").run(id(2))
+  const worker = spawn(process.execPath, ['--experimental-strip-types', 'src/standalone.ts'], {
+    env: { ...process.env, CODEX_HOME: home, PATH: '' },
+    stdio: ['pipe', 'pipe', 'inherit'],
+  })
+  const exit = once(worker, 'close')
+  const lines = createInterface({ input: worker.stdout })
+  try {
+    worker.stdin.write('unknown\n{"showTitles":"yes"}\n')
+    for (const title of ['', 'Build desktop', '']) {
+      worker.stdin.write(JSON.stringify({ showTitles: Boolean(title) }) + '\n')
+      const [line] = await once(lines, 'line', { signal: t.signal })
+      const { threads } = JSON.parse(line) as { threads: PetThread[] }
+      assert.deepEqual(threads.map(row => [row.harness, row.id, row.title]), [['codex', id(1), title]])
+    }
+    worker.stdin.end()
+    assert.deepEqual(await exit, [0, null])
+  } finally {
+    lines.close()
+    if (worker.exitCode === null) worker.kill()
+    await exit
+  }
 })

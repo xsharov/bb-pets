@@ -1,5 +1,6 @@
 #pragma once
 
+#include "channel.h"
 #include "session_model.h"
 
 #include <atomic>
@@ -25,6 +26,7 @@ class SessionMonitor {
 public:
     ~SessionMonitor();
     bool Start(std::function<void()> changed);
+    void ShowTitles(bool show);
     void Stop();
     PetUpdate TakeUpdate();
     void NewThread();
@@ -36,6 +38,7 @@ private:
     void Read();
     void Receive(std::string_view line);
 
+    SessionChannel channel_;
     std::function<void()> changed_;
     std::mutex mutex_;
     PetUpdate pending_;

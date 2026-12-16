@@ -1,5 +1,6 @@
 #include "overlay_window.h"
 
+#include "edition.h"
 #include "mac/mac_util.h"
 #include "overlay_metrics.h"
 #include "renderer.h"
@@ -455,7 +456,7 @@ bool OverlayWindow::Create(OverlayWindowEvents& events, Renderer& renderer) {
     panel.animationBehavior = NSWindowAnimationBehaviorNone;
     panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle |
                                NSWindowCollectionBehaviorFullScreenAuxiliary;
-    panel.title = @"BB Pets";
+    panel.title = ToNSString(kAppName);
     panel.colorSpace = [NSColorSpace sRGBColorSpace];
     CPOverlayView* view = [[CPOverlayView alloc] initWithFrame:NSMakeRect(0, 0, 1, 1)];
     view.bridge = &impl;

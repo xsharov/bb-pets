@@ -20,6 +20,7 @@ struct Settings {
     std::wstring petsFolder = L"auto";
     int mascotWidth = 112;
     bool showActivity = true;
+    bool showTitles = true;
     bool lookAtCursor = true;
     std::wstring language = L"auto";
     std::wstring theme = L"auto";

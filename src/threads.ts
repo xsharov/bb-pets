@@ -1,15 +1,7 @@
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { threadTitle, type PetThread } from './petThread.ts'
 
-export type PetThread = {
-  harness: 'bb' | 'codex'
-  id: string
-  title: string
-  status: 'running' | 'waiting' | 'failed' | 'review'
-  turnKey: string
-  resumeKey: string
-  updatedAtMs: number
-  activity?: 'agent' | 'command' | 'planning' | 'starting' | 'stopping' | 'queued' | 'host' | 'workflow'
-}
+export type { PetThread } from './petThread.ts'
 
 type Thread = Awaited<ReturnType<BbPluginApi['sdk']['threads']['list']>>[number]
 type State = Pick<PetThread, 'status' | 'activity'>
@@ -37,10 +29,6 @@ function state(row: Thread): State | undefined {
 
 function inProgress(view: State) {
   return view.status === 'running' || view.status === 'waiting'
-}
-
-export function threadTitle(value: string) {
-  return Array.from(value.trim().replace(/\s+/gu, ' ')).slice(0, 180).join('')
 }
 
 function project(row: Thread, previous?: PetThread): PetThread | undefined {

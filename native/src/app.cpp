@@ -1,5 +1,6 @@
 #include "app.h"
 
+#include "edition.h"
 #include "i18n.h"
 #include "log.h"
 #include "util.h"
@@ -47,6 +48,10 @@ enum Command : uint32_t {
     kCommandFollowBB,
     kCommandFollowCodex,
     kCommandOpenCodex,
+    kCommandShowTitles,
+    kCommandThemeSystem,
+    kCommandThemeLight,
+    kCommandThemeDark,
 };
 
 constexpr int kSizes[] = {80, 112, 160, 224};
@@ -89,7 +94,7 @@ MenuItem Submenu(std::wstring label) {
 
 }
 
-App::App() : platform_(*this) {}
+App::App() : platform_(*this), harnesses_{!kStandalone, kStandalone} {}
 
 int App::Run() {
     if (!Initialize()) {
@@ -123,7 +128,7 @@ bool App::Initialize() {
         ScheduleSave();
     };
     if (!overlay_.Create(std::move(callbacks))) {
-        platform_.Alert(kGraphicsFailed, L"BB Pets", AlertKind::Error);
+        platform_.Alert(kGraphicsFailed, kAppName, AlertKind::Error);
         return false;
     }
     if (!platform_.Attach(overlay_.Window())) {
@@ -134,13 +139,16 @@ bool App::Initialize() {
     overlay_.SetActivityVisible(settings_.showActivity);
     overlay_.SetLookAtCursor(settings_.lookAtCursor);
     overlay_.PlaceInitial(settings_);
+    if constexpr (kStandalone) overlay_.SetHarnesses(harnesses_);
     RefreshPets();
     SelectPet(settings_.petKey, false);
     RegisterToggleHotkey();
     ScheduleSave();
     if (!monitor_.Start([this] { platform_.PostSessionsChanged(); })) {
+        if constexpr (kStandalone) platform_.Alert(Text().serviceFailed, kAppName, AlertKind::Error);
         return false;
     }
+    if constexpr (kStandalone) monitor_.ShowTitles(settings_.showTitles);
     platform_.SetTimer(kTopmostTimer, 5000);
     ShowPet();
     RebuildNotices();
@@ -154,6 +162,7 @@ void App::Shutdown() {
 
 void App::InitializeSettings() {
     settings_ = LoadSettings();
+    if constexpr (kStandalone) settings_.petsFolder = L"codex";
     if (!settings_.existed) {
         const CodexPetPreference preference = ReadCodexPetPreference();
         if (!preference.petKey.empty()) {
@@ -222,7 +231,7 @@ void App::SelectPet(const std::wstring& key, bool persist) {
         const Strings& text = Text();
         const std::wstring message = error == L"codec" ? std::wstring(text.codecMissing) : Format(text.spriteFailed, pet->spritesheet);
         if (persist) {
-            platform_.Alert(message, L"BB Pets", AlertKind::Warning);
+            platform_.Alert(message, kAppName, AlertKind::Warning);
         }
         const auto fallback = FindPet(pets_, L"builtin:pip");
         if (fallback && pet != fallback) {
@@ -280,25 +289,30 @@ void App::SaveNow() {
 void App::OnSessionsChanged() {
     auto update = monitor_.TakeUpdate();
     if (update.closed) {
+        if constexpr (kStandalone) {
+            if (!quitting_) platform_.Alert(Text().serviceFailed, kAppName, AlertKind::Error);
+        }
         Quit();
         return;
     }
-    if (update.theme) {
-        settings_.theme = *update.theme;
-        ApplyTheme();
-    }
-    if (update.harnesses && *update.harnesses != harnesses_) {
-        harnesses_ = *update.harnesses;
-        overlay_.SetHarnesses(harnesses_);
-        if (!update.sessions) RebuildNotices();
-    }
-    if (update.toggleVisibility) {
-        TogglePet();
-    } else if (update.visible) {
-        if (*update.visible) {
-            ShowPet();
-        } else {
-            HidePet();
+    if constexpr (!kStandalone) {
+        if (update.theme) {
+            settings_.theme = *update.theme;
+            ApplyTheme();
+        }
+        if (update.harnesses && *update.harnesses != harnesses_) {
+            harnesses_ = *update.harnesses;
+            overlay_.SetHarnesses(harnesses_);
+            if (!update.sessions) RebuildNotices();
+        }
+        if (update.toggleVisibility) {
+            TogglePet();
+        } else if (update.visible) {
+            if (*update.visible) {
+                ShowPet();
+            } else {
+                HidePet();
+            }
         }
     }
     if (update.sessions) {
@@ -373,7 +387,7 @@ void App::ActivatePrimary() {
 }
 
 void App::OpenCodex(const std::wstring& route) {
-    if (!platform_.OpenCodex(route)) platform_.Alert(Text().codexUnavailable, L"BB Pets", AlertKind::Warning);
+    if (!platform_.OpenCodex(route)) platform_.Alert(Text().codexUnavailable, kAppName, AlertKind::Warning);
 }
 
 void App::OpenNotice(const Notice& notice) {
@@ -415,7 +429,7 @@ void App::ShowPet() {
 
 void App::HidePet() {
     overlay_.Hide();
-    platform_.ShowTray(Text().trayTip);
+    platform_.ShowTray(kAppName);
     monitor_.Report(false, noticeCount_, overlay_.Graphics().HasSprite());
 }
 
@@ -457,19 +471,21 @@ void App::ShowContextMenu(PointI screen) {
         petMenu.children.push_back(Item(kCommandPetBase + static_cast<uint32_t>(i), pets_[i].displayName, pets_[i].key == activePetKey_));
     }
     menu.push_back(std::move(petMenu));
-    MenuItem folderMenu = Submenu(text.menuPetsFolder);
-    const std::wstring home = HomeDirectory();
-    for (const PetSource source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
-        std::wstring folder = PetFolder(source);
-        if (!home.empty() && StartsWith(ToLower(folder), ToLower(home))) {
-            folder = L"~" + folder.substr(home.size());
+    if constexpr (!kStandalone) {
+        MenuItem folderMenu = Submenu(text.menuPetsFolder);
+        const std::wstring home = HomeDirectory();
+        for (const PetSource source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
+            std::wstring folder = PetFolder(source);
+            if (!home.empty() && StartsWith(ToLower(folder), ToLower(home))) {
+                folder = L"~" + folder.substr(home.size());
+            }
+            const size_t count = DiscoverPets(source).size();
+            const std::wstring label = folder + L"  (" + std::to_wstring(count) + L")";
+            const auto command = source == PetSource::BB ? kCommandPetsBB : source == PetSource::Codex ? kCommandPetsCodex : kCommandPetsClaude;
+            folderMenu.children.push_back(Item(command, label, source == petSource_));
         }
-        const size_t count = DiscoverPets(source).size();
-        const std::wstring label = folder + L"  (" + std::to_wstring(count) + L")";
-        const auto command = source == PetSource::BB ? kCommandPetsBB : source == PetSource::Codex ? kCommandPetsCodex : kCommandPetsClaude;
-        folderMenu.children.push_back(Item(command, label, source == petSource_));
+        menu.push_back(std::move(folderMenu));
     }
-    menu.push_back(std::move(folderMenu));
     MenuItem sizeMenu = Submenu(text.menuSize);
     const wchar_t* sizeLabels[] = {text.sizeSmall, text.sizeMedium, text.sizeLarge, text.sizeHuge};
     const int currentSize = NearestSizeIndex(settings_.mascotWidth);
@@ -478,14 +494,23 @@ void App::ShowContextMenu(PointI screen) {
     }
     menu.push_back(std::move(sizeMenu));
     menu.push_back(Separator());
-    MenuItem follow = Submenu(text.menuFollowHarness);
-    auto bb = Item(kCommandFollowBB, L"BB", harnesses_.bb);
-    auto codex = Item(kCommandFollowCodex, L"Codex", harnesses_.codex);
-    bb.enabled = harnesses_.codex;
-    codex.enabled = harnesses_.bb;
-    follow.children.push_back(std::move(bb));
-    follow.children.push_back(std::move(codex));
-    menu.push_back(std::move(follow));
+    if constexpr (kStandalone) {
+        MenuItem theme = Submenu(text.menuTheme);
+        theme.children.push_back(Item(kCommandThemeSystem, text.menuSystem, settings_.theme == L"auto"));
+        theme.children.push_back(Item(kCommandThemeLight, text.menuLight, settings_.theme == L"light"));
+        theme.children.push_back(Item(kCommandThemeDark, text.menuDark, settings_.theme == L"dark"));
+        menu.push_back(std::move(theme));
+        menu.push_back(Item(kCommandShowTitles, text.menuShowTitles, settings_.showTitles));
+    } else {
+        MenuItem follow = Submenu(text.menuFollowHarness);
+        auto bb = Item(kCommandFollowBB, L"BB", harnesses_.bb);
+        auto codex = Item(kCommandFollowCodex, L"Codex", harnesses_.codex);
+        bb.enabled = harnesses_.codex;
+        codex.enabled = harnesses_.bb;
+        follow.children.push_back(std::move(bb));
+        follow.children.push_back(std::move(codex));
+        menu.push_back(std::move(follow));
+    }
     menu.push_back(Item(kCommandShowActivity, text.menuShowActivity, settings_.showActivity));
     menu.push_back(Item(kCommandLookAtCursor, text.menuLookAtCursor, settings_.lookAtCursor));
     if (!settings_.muted.empty()) {
@@ -497,8 +522,7 @@ void App::ShowContextMenu(PointI screen) {
     menu.push_back(Item(kCommandOpenPetsFolder, text.menuOpenPetsFolder));
     menu.push_back(Separator());
     MenuItem languageMenu = Submenu(text.menuLanguage);
-    languageMenu.children.push_back(Item(kCommandLanguageSystem, CurrentLanguage() == Language::Russian ? L"Как в системе" : L"System default",
-                                         settings_.language != L"en" && settings_.language != L"ru"));
+    languageMenu.children.push_back(Item(kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"));
     languageMenu.children.push_back(Item(kCommandLanguageEnglish, L"English", settings_.language == L"en"));
     languageMenu.children.push_back(Item(kCommandLanguageRussian, L"Русский", settings_.language == L"ru"));
     menu.push_back(std::move(languageMenu));
@@ -577,6 +601,22 @@ void App::ExecuteCommand(uint32_t command) {
         return;
     }
     switch (command) {
+    case kCommandShowTitles:
+        settings_.showTitles = !settings_.showTitles;
+        if (!settings_.showTitles) {
+            for (auto& session : sessions_) session.title.clear();
+            RebuildNotices();
+        }
+        monitor_.ShowTitles(settings_.showTitles);
+        ScheduleSave();
+        break;
+    case kCommandThemeSystem:
+    case kCommandThemeLight:
+    case kCommandThemeDark:
+        settings_.theme = command == kCommandThemeLight ? L"light" : command == kCommandThemeDark ? L"dark" : L"auto";
+        ApplyTheme();
+        ScheduleSave();
+        break;
     case kCommandShowActivity:
         SetActivityVisible(!settings_.showActivity);
         break;

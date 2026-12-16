@@ -10,6 +10,19 @@ elseif(APPLE)
     enable_language(OBJCXX)
 endif()
 
+option(BB_PETS_STANDALONE "Build the standalone Codex Pets application" OFF)
+if(BB_PETS_STANDALONE)
+    set(PETS_NAME "Codex Pets")
+    set(PETS_EXE "Codex Pets")
+    set(PETS_MAC_EXE "Codex Pets")
+    set(PETS_BUNDLE_ID "io.github.xsharov.codex-pets")
+else()
+    set(PETS_NAME "BB Pets")
+    set(PETS_EXE "bb-pets")
+    set(PETS_MAC_EXE "BBPets")
+    set(PETS_BUNDLE_ID "io.github.xsharov.bb-pets")
+endif()
+
 set(BB_PETS_VERSION "" CACHE STRING "Version embedded into the app as major.minor.patch; empty takes the latest v* git tag")
 set(PETS_VERSION "${BB_PETS_VERSION}")
 if(PETS_VERSION STREQUAL "")
@@ -32,7 +45,7 @@ set(PETS_VERSION_MAJOR "${CMAKE_MATCH_1}")
 set(PETS_VERSION_MINOR "${CMAKE_MATCH_2}")
 set(PETS_VERSION_PATCH "${CMAKE_MATCH_3}")
 configure_file(res/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/version.h" @ONLY)
-message(STATUS "bb-pets version ${PETS_VERSION}")
+message(STATUS "${PETS_NAME} version ${PETS_VERSION}")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -66,6 +79,7 @@ set(PETS_SHARED_SOURCES
 if(WIN32)
     add_executable(bb-pets WIN32
         ${PETS_SHARED_SOURCES}
+        src/win/channel_win.cpp
         src/win/frame_clock.cpp
         src/win/main_win.cpp
         src/win/overlay_window_win.cpp
@@ -99,13 +113,14 @@ if(WIN32)
 
     target_link_libraries(bb-pets PRIVATE d2d1 dwrite dxgi windowscodecs shcore shell32 ole32 user32 gdi32 advapi32)
 
-    set_target_properties(bb-pets PROPERTIES OUTPUT_NAME "bb-pets")
+    set_target_properties(bb-pets PROPERTIES OUTPUT_NAME "${PETS_EXE}")
 elseif(APPLE)
-    set(BB_PETS_BUNDLE_ID "io.github.xsharov.bb-pets" CACHE STRING "Bundle identifier of the macOS app")
+    set(BB_PETS_BUNDLE_ID "${PETS_BUNDLE_ID}" CACHE STRING "Bundle identifier of the macOS app")
     set(BB_PETS_CODESIGN_IDENTITY "-" CACHE STRING "codesign identity for the app bundle; - signs ad hoc, empty skips signing")
 
     add_executable(bb-pets MACOSX_BUNDLE
         ${PETS_SHARED_SOURCES}
+        src/mac/channel_mac.mm
         src/mac/main_mac.mm
         src/mac/overlay_window_mac.mm
         src/mac/platform_mac.mm
@@ -133,9 +148,9 @@ elseif(APPLE)
     )
 
     set_target_properties(bb-pets PROPERTIES
-        OUTPUT_NAME "BBPets"
+        OUTPUT_NAME "${PETS_MAC_EXE}"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/res/Info.plist.in"
-        MACOSX_BUNDLE_BUNDLE_NAME "BB Pets"
+        MACOSX_BUNDLE_BUNDLE_NAME "${PETS_NAME}"
         MACOSX_BUNDLE_GUI_IDENTIFIER "${BB_PETS_BUNDLE_ID}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PETS_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PETS_VERSION}"

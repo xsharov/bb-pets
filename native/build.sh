@@ -4,15 +4,17 @@ set -euo pipefail
 configuration="Release"
 version=""
 universal=0
+standalone=OFF
 
 usage() {
     cat <<'EOF'
-Usage: ./build.sh [--configuration Release|Debug|RelWithDebInfo] [--version 1.2.3] [--universal]
+Usage: ./build.sh [--configuration Release|Debug|RelWithDebInfo] [--version 1.2.3] [--universal] [--standalone]
 
 Builds build/<configuration>/BBPets.app on macOS.
   --configuration  CMake build type, Release by default.
   --version        Version embedded into the app; the latest v* tag by default.
   --universal      Build for both arm64 and x86_64.
+  --standalone     Build Codex Pets.app in the codex subdirectory.
 EOF
 }
 
@@ -28,6 +30,10 @@ while [[ $# -gt 0 ]]; do
         ;;
     --universal)
         universal=1
+        shift
+        ;;
+    --standalone)
+        standalone=ON
         shift
         ;;
     -h | --help)
@@ -68,6 +74,12 @@ fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 build_dir="$root/build/$(printf '%s' "$configuration" | tr '[:upper:]' '[:lower:]')"
 
+bundle=BBPets
+if [[ "$standalone" == ON ]]; then
+    build_dir="$build_dir/codex"
+    bundle="Codex Pets"
+fi
+
 generator=()
 if command -v ninja >/dev/null 2>&1; then
     generator=(-G Ninja)
@@ -78,7 +90,7 @@ if [[ $universal -eq 1 ]]; then
     architectures=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64")
 fi
 
-cmake -S "$root" -B "$build_dir" ${generator[@]+"${generator[@]}"} -DCMAKE_BUILD_TYPE="$configuration" -DBB_PETS_VERSION="$version" ${architectures[@]+"${architectures[@]}"}
+cmake -S "$root" -B "$build_dir" ${generator[@]+"${generator[@]}"} -DCMAKE_BUILD_TYPE="$configuration" -DBB_PETS_VERSION="$version" -DBB_PETS_STANDALONE="$standalone" ${architectures[@]+"${architectures[@]}"}
 cmake --build "$build_dir" --parallel
 
-echo "Built $build_dir/BBPets.app"
+echo "Built $build_dir/$bundle.app"

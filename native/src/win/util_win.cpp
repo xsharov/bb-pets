@@ -1,5 +1,6 @@
 #include "util.h"
 
+#include "edition.h"
 #include "win/win_util.h"
 
 #include <shlobj.h>
@@ -74,7 +75,7 @@ std::wstring AppDataDirectory() {
     if (!custom.empty()) {
         return custom;
     }
-    return JoinPath(KnownFolderPath(FOLDERID_RoamingAppData), L"BBPets");
+    return JoinPath(KnownFolderPath(FOLDERID_RoamingAppData), kAppFolder);
 }
 
 bool FileExists(const std::wstring& path) {

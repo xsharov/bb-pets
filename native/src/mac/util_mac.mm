@@ -1,5 +1,6 @@
 #include "util.h"
 
+#include "edition.h"
 #include "mac/mac_util.h"
 
 #import <AppKit/AppKit.h>
@@ -156,7 +157,7 @@ std::wstring AppDataDirectory() {
     if (!custom.empty()) {
         return custom;
     }
-    return JoinPath(JoinPath(JoinPath(HomeDirectory(), L"Library"), L"Application Support"), L"BBPets");
+    return JoinPath(JoinPath(JoinPath(HomeDirectory(), L"Library"), L"Application Support"), kAppFolder);
 }
 
 bool FileExists(const std::wstring& path) {

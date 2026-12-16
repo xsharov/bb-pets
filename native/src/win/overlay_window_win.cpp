@@ -1,5 +1,6 @@
 #include "overlay_window.h"
 
+#include "edition.h"
 #include "overlay_metrics.h"
 #include "renderer.h"
 #include "resource.h"
@@ -223,7 +224,7 @@ bool OverlayWindow::Create(OverlayWindowEvents& events, Renderer& renderer) {
     windowClass.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_APP));
     windowClass.hIconSm = windowClass.hIcon;
     RegisterClassExW(&windowClass);
-    impl_->window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kOverlayWindowClass, L"BB Pets", WS_POPUP, 0, 0, 1, 1,
+    impl_->window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kOverlayWindowClass, kAppName, WS_POPUP, 0, 0, 1, 1,
                                     nullptr, nullptr, instance, impl_.get());
     if (impl_->window == nullptr) {
         return false;

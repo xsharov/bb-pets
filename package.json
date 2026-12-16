@@ -34,9 +34,11 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "package": "node tools/build.mjs --package",
+    "package:codex": "node tools/package-codex.mjs",
     "release:tag": "node tools/tag-release.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:overlay": "node tests/overlay.mjs",
+    "test:codex": "node --experimental-strip-types --test tests/standalone.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

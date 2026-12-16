@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { observeCodex } from './codexLive.ts'
-import { threadTitle, type PetThread } from './threads.ts'
+import { threadTitle, type PetThread } from './petThread.ts'
 
 const day = 86_400_000
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
