@@ -27,7 +27,7 @@ bb desktop-pets status
 
 ### Установка из ZIP
 
-1. Скачайте **bb-pets-0.6.1-macos-universal.zip** или **bb-pets-0.6.1-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
+1. Скачайте **bb-pets-0.6.2-macos-universal.zip** или **bb-pets-0.6.2-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
 2. Распакуйте ZIP в постоянную папку. BB будет загружать плагин из неё.
 3. Откройте Терминал или PowerShell в папке с `package.json` и выполните `bb plugin install .`.
 
