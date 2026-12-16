@@ -36,7 +36,7 @@ private:
     void ApplyLanguage();
     void ApplyTheme();
     void RegisterToggleHotkey();
-    void RefreshPets();
+    void ChangePetMode();
     void SelectPet(const std::wstring& key, bool persist);
     void RebuildNotices();
     void ScheduleSave();
@@ -58,8 +58,7 @@ private:
     void ExecuteCommand(uint32_t command);
 
     Settings settings_;
-    std::vector<PetInfo> pets_;
-    PetSource petSource_ = PetSource::BB;
+    PetCatalog catalog_;
     std::wstring activePetKey_;
     Platform platform_;
     Overlay overlay_;

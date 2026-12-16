@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
+import { png } from '../tools/png.mjs'
 
 const exe = process.platform === 'win32' ? 'bb-pets.exe' : 'BBPets.app/Contents/MacOS/BBPets'
 const home = mkdtempSync(join(tmpdir(), 'bb-pets-test-'))
@@ -81,6 +82,7 @@ try {
   assert.deepEqual(await exit, [0, null])
   const saved = JSON.parse(readFileSync(settingsPath, 'utf8'))
   assert.equal(saved.pet, 'builtin:pip')
+  assert.equal(saved.v2Plus, false)
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
   console.log('Native overlay passed: both harnesses, sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
@@ -88,3 +90,62 @@ try {
   clearTimeout(killTimer)
   if (pet.exitCode === null) pet.kill()
 }
+
+const plus = join(home, 'pets', 'plus')
+mkdirSync(plus, { recursive: true })
+writeFileSync(settingsPath, JSON.stringify({ pet: 'bb:plus', petsFolder: 'bb', v2Plus: true, greetedPets: ['bb:plus'], hotkey: '' }))
+writeFileSync(join(plus, 'pet.json'), JSON.stringify({ spriteVersion: 'v2-plus', spritesheetPath: 'legacy.png' }))
+copyFileSync('assets/pets/pip/spritesheet.png', join(plus, 'legacy.png'))
+writeFileSync(join(plus, 'spritesheet.png'), png(4608, 2288, (x, y) => {
+  const u = x % 192, v = y % 208
+  return u >= 48 && u < 144 && v >= 52 && v < 156 ? '2e94ef' : null
+}))
+const log = join(home, 'overlay.log')
+const output = execFileSync(resolve('bin', exe), ['--plugin'], {
+  env: { ...process.env, BB_PETS_BUILTINS: resolve('assets/pets'), BB_PETS_SETTINGS_DIR: home, BB_DATA_DIR: home, BB_PETS_LOG: log },
+  input: '', encoding: 'utf8', timeout: 10000,
+})
+const states = output.trim().split('\n').map(line => JSON.parse(line))
+assert.ok(states.some(state => state.visible && state.sprite))
+assert.ok(readFileSync(log, 'utf8').includes('pet bb:plus rows=11 columns=24 bounds=0.250000,0.250000,0.750000,0.750000'))
+console.log('Native overlay passed: v2-plus rejects a mislabeled v2 sheet and loads the 4608 × 2288 PNG fallback.')
+
+const first = join(home, 'first-run')
+const codex = join(first, 'codex')
+const other = join(codex, 'pets', 'other')
+mkdirSync(other, { recursive: true })
+writeFileSync(join(codex, 'config.toml'), 'selected-avatar-id = "custom:other"\n')
+copyFileSync('assets/pets/pip/spritesheet.png', join(other, 'spritesheet.png'))
+writeFileSync(join(plus, 'pet.json'), JSON.stringify({ spriteVersion: 'v2-plus', defaultOnFirstLaunch: true }))
+const firstSettings = join(first, 'settings.json')
+const launch = (settings, builtins = join(home, 'pets')) => {
+  if (settings) writeFileSync(firstSettings, JSON.stringify({ hotkey: '', ...settings }))
+  execFileSync(resolve('bin', exe), ['--plugin'], {
+    env: { ...process.env, BB_PETS_BUILTINS: builtins, BB_PETS_SETTINGS_DIR: first, BB_DATA_DIR: first, CODEX_HOME: codex, CLAUDE_CONFIG_DIR: join(first, 'claude') },
+    input: '', timeout: 10000,
+  })
+  const { pet, v2Plus, otherModePet } = JSON.parse(readFileSync(firstSettings, 'utf8'))
+  return { pet, v2Plus, otherModePet }
+}
+const regular = { pet: 'codex:other', v2Plus: false, otherModePet: '' }
+const enabled = { pet: 'builtin:plus', v2Plus: true, otherModePet: 'codex:other' }
+assert.deepEqual(launch(), regular)
+assert.deepEqual(launch({ pet: 'builtin:plus' }), regular)
+assert.deepEqual(launch({ v2Plus: true, otherModePet: regular.pet }), enabled)
+assert.deepEqual(launch(), enabled)
+const empty = join(first, 'no-builtins')
+assert.deepEqual(launch(enabled, empty), { ...regular, otherModePet: enabled.pet })
+
+const unmarked = join(first, 'pets', 'unmarked')
+mkdirSync(unmarked, { recursive: true })
+copyFileSync(join(plus, 'spritesheet.png'), join(unmarked, 'spritesheet.png'))
+const malformed = join(first, 'pets', 'bad')
+mkdirSync(malformed)
+writeFileSync(join(malformed, 'pet.json'), JSON.stringify({ spriteVersion: 'v2-plus' }))
+copyFileSync('assets/pets/pip/spritesheet.png', join(malformed, 'spritesheet.png'))
+assert.deepEqual(launch({ pet: 'bb:unmarked' }, empty), regular)
+assert.equal(launch({ v2Plus: true, pet: 'bb:bad' }, empty).pet, 'bb:unmarked')
+assert.equal(launch({ v2Plus: true, pet: regular.pet }, empty).pet, 'bb:unmarked')
+assert.equal(launch({ v2Plus: true, petsFolder: 'codex', pet: regular.pet }).pet, 'builtin:plus')
+assert.equal(launch({ v2Plus: true, pet: 'bb:unmarked' }).pet, 'bb:unmarked')
+console.log('Native overlay passed: v2-plus opt-in, separate selections, missing pets, fallback, auto-detection and folder filtering.')

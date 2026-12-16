@@ -1,10 +1,13 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
 namespace cp {
+
+enum class SpriteVersion : uint8_t { V1, V2, V2Plus };
 
 enum class PetAnim : uint8_t {
     Idle,
@@ -26,12 +29,29 @@ struct SpriteFrame {
 };
 
 constexpr int kSpriteColumns = 8;
+constexpr int kSpriteColumnsV2Plus = kSpriteColumns * 3;
 constexpr int kSpriteRowsV1 = 9;
 constexpr int kSpriteRowsV2 = 11;
-constexpr float kCellAspect = 192.0f / 208.0f;
+constexpr int kDefaultPlusDurationMs = 3000;
+constexpr int kCellWidth = 192;
+constexpr int kCellHeight = 208;
+constexpr float kCellAspect = static_cast<float>(kCellWidth) / kCellHeight;
+
+struct SpriteLayout {
+    SpriteVersion version = SpriteVersion::V1;
+    float cellWidth = kCellWidth;
+    float cellHeight = kCellHeight;
+
+    int Columns() const { return version == SpriteVersion::V2Plus ? kSpriteColumnsV2Plus : kSpriteColumns; }
+    int Rows() const { return version == SpriteVersion::V1 ? kSpriteRowsV1 : kSpriteRowsV2; }
+    std::optional<SpriteFrame> LookFrameToward(float dx, float dy) const;
+};
+
+std::optional<SpriteLayout> ResolveSpriteLayout(size_t width, size_t height, SpriteVersion declaredVersion);
 
 class SpriteAnimator {
 public:
+    void Configure(SpriteVersion version, int64_t nowMs, int64_t animationDurationMs = kDefaultPlusDurationMs);
     void Play(PetAnim anim, int64_t nowMs);
     void Restart(int64_t nowMs);
     bool Tick(int64_t nowMs);
@@ -43,16 +63,16 @@ public:
 private:
     void Build();
 
+    SpriteVersion version_ = SpriteVersion::V1;
+    int plusDurationMs_ = kDefaultPlusDurationMs;
     PetAnim anim_ = PetAnim::Idle;
     bool started_ = false;
     bool reducedMotion_ = false;
     std::vector<SpriteFrame> frames_;
     size_t loopStart_ = 0;
-    bool loops_ = true;
+    int loopDurationMs_ = 0;
     size_t index_ = 0;
     int64_t frameStartMs_ = 0;
 };
-
-std::optional<SpriteFrame> LookFrameToward(float dx, float dy);
 
 }

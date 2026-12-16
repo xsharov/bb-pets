@@ -59,6 +59,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(bb-pets-animation-test ../tests/animation.cpp src/animation.cpp)
+    target_include_directories(bb-pets-animation-test PRIVATE src)
+    add_test(NAME animation COMMAND bb-pets-animation-test)
+endif()
+
 set(PETS_SHARED_SOURCES
     src/animation.cpp
     src/app.cpp

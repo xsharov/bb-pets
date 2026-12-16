@@ -363,7 +363,20 @@ void Renderer::AttachLayer(void* layer) {
     scene_->applied = @[];
 }
 
-bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, std::wstring& error) {
+std::optional<SpriteLayout> Renderer::InspectSpritesheet(const std::wstring& path, SpriteVersion declaredVersion) const {
+    @autoreleasepool {
+        NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:Narrow(path).c_str()]];
+        CGImageSourceRef source = url != nil ? CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr) : nullptr;
+        if (source == nullptr) return std::nullopt;
+        NSDictionary* properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, nullptr));
+        CFRelease(source);
+        const size_t width = [properties[(__bridge NSString*)kCGImagePropertyPixelWidth] unsignedIntegerValue];
+        const size_t height = [properties[(__bridge NSString*)kCGImagePropertyPixelHeight] unsignedIntegerValue];
+        return ResolveSpriteLayout(width, height, declaredVersion);
+    }
+}
+
+bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion version, std::wstring& error) {
     UnloadSpritesheet();
     @autoreleasepool {
         NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:Narrow(path).c_str()]];
@@ -380,16 +393,12 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, st
         }
         const size_t width = CGImageGetWidth(image);
         const size_t height = CGImageGetHeight(image);
-        if (width < static_cast<size_t>(kSpriteColumns) || height == 0) {
+        const auto layout = ResolveSpriteLayout(width, height, version);
+        if (!layout || layout->version != version) {
             CGImageRelease(image);
             error = L"size";
             return false;
         }
-        cellWidth_ = static_cast<float>(width) / kSpriteColumns;
-        const float expectedCell = cellWidth_ / kCellAspect;
-        const int rowsFromImage = static_cast<int>(std::lround(static_cast<float>(height) / expectedCell));
-        spriteRows_ = rowsFromImage >= kSpriteRowsV2 || (declaredVersion >= 2 && rowsFromImage > kSpriteRowsV1) ? kSpriteRowsV2 : kSpriteRowsV1;
-        cellHeight_ = static_cast<float>(height) / spriteRows_;
         CGContextRef bitmap = CGBitmapContextCreate(nullptr, width, height, 8, 0, colorSpace_,
                                                     static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) | static_cast<uint32_t>(kCGBitmapByteOrder32Little));
         if (bitmap == nullptr) {
@@ -401,7 +410,7 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, st
         CGContextDrawImage(bitmap, CGRectMake(0, 0, static_cast<CGFloat>(width), static_cast<CGFloat>(height)), image);
         CGImageRelease(image);
         contentBounds_ = ComputeContentBounds(static_cast<const uint8_t*>(CGBitmapContextGetData(bitmap)), CGBitmapContextGetBytesPerRow(bitmap), width, height,
-                                              spriteRows_, cellWidth_, cellHeight_);
+                                              layout->Rows(), layout->cellWidth, layout->cellHeight);
         sheet_ = CGBitmapContextCreateImage(bitmap);
         CGContextRelease(bitmap);
         if (sheet_ == nullptr) {
@@ -409,7 +418,8 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, st
             UnloadSpritesheet();
             return false;
         }
-        cells_.assign(static_cast<size_t>(spriteRows_ * kSpriteColumns), nullptr);
+        sheetLayout_ = *layout;
+        cells_.assign(static_cast<size_t>(layout->Rows() * layout->Columns()), nullptr);
     }
     return true;
 }
@@ -426,7 +436,7 @@ void Renderer::UnloadSpritesheet() {
         sheet_ = nullptr;
     }
     contentBounds_ = RectF{0.0f, 0.0f, 1.0f, 1.0f};
-    spriteRows_ = kSpriteRowsV1;
+    sheetLayout_ = {};
 }
 
 bool Renderer::HasSprite() const {
@@ -471,14 +481,16 @@ void Renderer::DrawPet(const RectF& rect, const SpriteFrame& frame, float opacit
         DrawPetPlaceholder(rect);
         return;
     }
-    if (frame.row < 0 || frame.column < 0 || frame.column >= kSpriteColumns || frame.row >= spriteRows_) {
+    if (frame.row < 0 || frame.column < 0 || frame.column >= sheetLayout_.Columns() || frame.row >= sheetLayout_.Rows()) {
         return;
     }
-    CGImageRef& cell = cells_[static_cast<size_t>(frame.row * kSpriteColumns + frame.column)];
+    const float cellWidth = sheetLayout_.cellWidth;
+    const float cellHeight = sheetLayout_.cellHeight;
+    CGImageRef& cell = cells_[static_cast<size_t>(frame.row * sheetLayout_.Columns() + frame.column)];
     if (cell == nullptr) {
-        const CGFloat left = std::round(frame.column * cellWidth_);
-        const CGFloat top = std::round(frame.row * cellHeight_);
-        cell = CGImageCreateWithImageInRect(sheet_, CGRectMake(left, top, std::round((frame.column + 1) * cellWidth_) - left, std::round((frame.row + 1) * cellHeight_) - top));
+        const CGFloat left = std::round(frame.column * cellWidth);
+        const CGFloat top = std::round(frame.row * cellHeight);
+        cell = CGImageCreateWithImageInRect(sheet_, CGRectMake(left, top, std::round((frame.column + 1) * cellWidth) - left, std::round((frame.row + 1) * cellHeight) - top));
         if (cell == nullptr) {
             return;
         }
@@ -491,7 +503,7 @@ void Renderer::DrawPet(const RectF& rect, const SpriteFrame& frame, float opacit
     const float topPx = std::round(rect.top * scale_);
     const float widthPx = std::round((rect.right - rect.left) * scale_);
     const float heightPx = std::round((rect.bottom - rect.top) * scale_);
-    const bool upscale = widthPx >= cellWidth_ - 0.5f;
+    const bool upscale = widthPx >= cellWidth - 0.5f;
     Place(scene.pet, CGRectMake(leftPx / scale_, topPx / scale_, widthPx / scale_, heightPx / scale_));
     scene.pet.contents = (__bridge id)cell;
     scene.pet.magnificationFilter = upscale ? kCAFilterNearest : kCAFilterLinear;

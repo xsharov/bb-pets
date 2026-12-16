@@ -17,6 +17,8 @@ struct SavedPosition {
 
 struct Settings {
     std::wstring petKey;
+    std::wstring otherModePetKey;
+    bool v2Plus = false;
     std::wstring petsFolder = L"auto";
     int mascotWidth = 112;
     bool showActivity = true;
@@ -31,6 +33,11 @@ struct Settings {
     std::vector<std::pair<std::string, std::string>> dismissed;
     std::set<std::string> muted;
     bool existed = false;
+
+    void ToggleV2Plus() {
+        v2Plus = !v2Plus;
+        petKey.swap(otherModePetKey);
+    }
 };
 
 std::wstring SettingsPath();

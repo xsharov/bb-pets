@@ -3,6 +3,7 @@
 #include "channel.h"
 #include "edition.h"
 #include "json.h"
+#include "renderer.h"
 #include "util.h"
 
 #include <algorithm>
@@ -20,7 +21,7 @@ std::wstring CodexHome() {
     return JoinPath(HomeDirectory(), L".codex");
 }
 
-bool LoadPet(const std::wstring& directory, const std::wstring& folderName, const std::wstring& source, PetInfo& pet) {
+bool LoadPet(const std::wstring& directory, const std::wstring& folderName, PetSource source, const Renderer& graphics, PetInfo& pet) {
     std::string manifestText;
     Json manifest;
     if (ReadWholeFile(JoinPath(directory, L"pet.json"), manifestText, 1u << 20)) {
@@ -34,15 +35,26 @@ bool LoadPet(const std::wstring& directory, const std::wstring& folderName, cons
     if (sheetName.empty()) {
         sheetName = L"spritesheet.webp";
     }
-    std::wstring sheet = JoinPath(directory, sheetName);
-    const std::wstring png = JoinPath(directory, L"spritesheet.png");
-    if (!FileExists(sheet)) {
-        if (!FileExists(png)) {
-            return false;
-        }
-        sheet = png;
+    if (manifest["spriteVersion"].str() == "v2-plus") {
+        pet.spriteVersion = SpriteVersion::V2Plus;
+    } else if (manifest["spriteVersionNumber"].integer(1) >= 2) {
+        pet.spriteVersion = SpriteVersion::V2;
     }
-    pet.key = source + L":" + folderName;
+    pet.spritesheet = JoinPath(directory, sheetName);
+    const std::wstring png = JoinPath(directory, L"spritesheet.png");
+    auto layout = graphics.InspectSpritesheet(pet.spritesheet, pet.spriteVersion);
+    if (ToLower(png) != ToLower(pet.spritesheet) && FileExists(png)) {
+        const auto fallback = graphics.InspectSpritesheet(png, pet.spriteVersion);
+        if (!layout && fallback) {
+            layout = fallback;
+            pet.spritesheet = png;
+        } else if (layout && fallback && fallback->version == layout->version) {
+            pet.fallbackSpritesheet = png;
+        }
+    }
+    if (!layout) return false;
+    pet.spriteVersion = layout->version;
+    pet.key = std::wstring(PetSourceKey(source)) + L":" + folderName;
     pet.directory = directory;
     pet.id = Widen(manifest["id"].str());
     pet.displayName = Widen(manifest["displayName"].str());
@@ -50,9 +62,8 @@ bool LoadPet(const std::wstring& directory, const std::wstring& folderName, cons
         pet.displayName = pet.id.empty() ? folderName : pet.id;
     }
     pet.description = Widen(manifest["description"].str());
-    pet.spritesheet = sheet;
-    pet.fallbackSpritesheet = (FileExists(png) && ToLower(png) != ToLower(sheet)) ? png : std::wstring();
-    pet.spriteVersion = static_cast<int>(manifest["spriteVersionNumber"].integer(1));
+    pet.animationDurationMs = manifest["animationDurationMs"].integer(kDefaultPlusDurationMs);
+    pet.defaultOnFirstLaunch = source == PetSource::Builtin && manifest["defaultOnFirstLaunch"].boolean();
     return true;
 }
 
@@ -145,22 +156,15 @@ const wchar_t* PetSourceKey(PetSource source) {
     }
 }
 
-PetSource ResolvePetSource(const std::wstring& setting) {
-    for (auto source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
-        if (setting == PetSourceKey(source) || (setting == L"auto" && !DiscoverPets(source).empty())) {
-            return source;
-        }
-    }
-    return PetSource::BB;
-}
+namespace {
 
-std::vector<PetInfo> DiscoverPets(PetSource source) {
+std::vector<PetInfo> ReadFolder(const Renderer& graphics, PetSource source, bool v2Plus) {
     std::vector<PetInfo> pets;
     const std::wstring root = PetFolder(source);
     if (DirectoryExists(root)) {
         for (const std::wstring& folder : ListDirectories(root)) {
             PetInfo pet;
-            if (LoadPet(JoinPath(root, folder), folder, PetSourceKey(source), pet)) {
+            if (LoadPet(JoinPath(root, folder), folder, source, graphics, pet) && (pet.spriteVersion == SpriteVersion::V2Plus) == v2Plus) {
                 pets.push_back(std::move(pet));
             }
         }
@@ -169,6 +173,26 @@ std::vector<PetInfo> DiscoverPets(PetSource source) {
         return ToLower(a.displayName) < ToLower(b.displayName);
     });
     return pets;
+}
+
+}
+
+PetCatalog DiscoverPets(const Renderer& graphics, const std::wstring& folder, bool v2Plus, bool countFolders) {
+    PetCatalog catalog;
+    for (const auto source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
+        const bool selected = folder == PetSourceKey(source);
+        const bool automatic = folder == L"auto" && catalog.pets.empty();
+        if (!selected && !automatic && !countFolders) continue;
+        auto pets = ReadFolder(graphics, source, v2Plus);
+        catalog.counts[static_cast<size_t>(source)] = pets.size();
+        if (selected || (automatic && !pets.empty())) {
+            catalog.source = source;
+            catalog.pets = std::move(pets);
+        }
+    }
+    auto builtins = ReadFolder(graphics, PetSource::Builtin, v2Plus);
+    for (auto& pet : builtins) catalog.pets.push_back(std::move(pet));
+    return catalog;
 }
 
 std::wstring PetFolderName(const std::wstring& key) {

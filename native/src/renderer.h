@@ -59,12 +59,13 @@ public:
     void SetDarkTheme(bool dark) { dark_ = dark; }
     bool DarkTheme() const { return dark_; }
 
-    bool LoadSpritesheet(const std::wstring& path, int declaredVersion, std::wstring& error);
+    std::optional<SpriteLayout> InspectSpritesheet(const std::wstring& path, SpriteVersion declaredVersion) const;
+    bool LoadSpritesheet(const std::wstring& path, SpriteVersion version, std::wstring& error);
     void UnloadSpritesheet();
     bool HasSprite() const;
     const RectF& SpriteContentBounds() const { return contentBounds_; }
     void FillHitArea(const RectF& rect);
-    int SpriteRows() const { return spriteRows_; }
+    const SpriteLayout& SheetLayout() const { return sheetLayout_; }
 
     bool BeginFrame(int widthPx, int heightPx, float scale, const RectI* partial);
 #if defined(_WIN32)
@@ -119,7 +120,7 @@ private:
     HBITMAP dib_ = nullptr;
     HGDIOBJ previousBitmap_ = nullptr;
     RECT partialRect_ = {};
-    int sheetVersion_ = 1;
+    SpriteVersion sheetVersion_ = SpriteVersion::V1;
     std::wstring sheetPath_;
     int surfaceWidth_ = 0;
     int surfaceHeight_ = 0;
@@ -138,9 +139,7 @@ private:
     float scale_ = 1.0f;
     bool dark_ = false;
     bool drawing_ = false;
-    int spriteRows_ = kSpriteRowsV1;
-    float cellWidth_ = 192.0f;
-    float cellHeight_ = 208.0f;
+    SpriteLayout sheetLayout_;
     RectF contentBounds_ = {0.0f, 0.0f, 1.0f, 1.0f};
 };
 
