@@ -27,7 +27,7 @@ Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub 
 
 ### Install from a ZIP
 
-1. Download **bb-pets-0.6.2-macos-universal.zip** or **bb-pets-0.6.2-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.6.3-macos-universal.zip** or **bb-pets-0.6.3-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
