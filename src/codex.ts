@@ -6,6 +6,7 @@ import { threadTitle, type PetThread } from './threads.ts'
 
 const day = 86_400_000
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+const splitRollout = /-([0-9a-f-]{36})_([0-9a-f-]{36})\.jsonl$/i
 
 export function openCodex(home: string, showTitles: boolean) {
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
@@ -15,6 +16,10 @@ export function openCodex(home: string, showTitles: boolean) {
     history.searchParams.set('mode', 'ro')
     db.prepare('ATTACH DATABASE ? AS history').run(history.href)
     db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF')
+    db.function('rollout_id', { deterministic: true }, (id, path) => {
+      const match = typeof path === 'string' && splitRollout.exec(path)
+      return match && match[1] === id && uuid.test(match[2]) ? match[2] : id
+    })
     const stateVersion = db.prepare('PRAGMA main.data_version')
     const historyVersion = db.prepare('PRAGMA history.data_version')
     const rows = db.prepare(`
@@ -23,7 +28,7 @@ export function openCodex(home: string, showTitles: boolean) {
         FROM threads AS t
         JOIN history.thread_turns AS u ON u.rowid = (
           SELECT rowid FROM history.thread_turns
-           WHERE thread_id = t.id ORDER BY rollout_ordinal DESC LIMIT 1
+           WHERE thread_id = rollout_id(t.id, t.rollout_path) ORDER BY rollout_ordinal DESC LIMIT 1
         )
         LEFT JOIN thread_read_receipts AS r ON r.thread_id = t.id
        WHERE t.archived = 0 AND t.updated_at >= ?

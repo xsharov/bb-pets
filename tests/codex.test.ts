@@ -35,7 +35,7 @@ function fixture(t: TestContext, beforeCreate?: (home: string) => void) {
   const history = new DatabaseSync(join(home, 'thread_history_1.sqlite'))
   state.exec(`
     PRAGMA journal_mode=WAL;
-    CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT, name TEXT, source TEXT DEFAULT 'vscode',
+    CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT, name TEXT, rollout_path TEXT, source TEXT DEFAULT 'vscode',
       thread_source TEXT DEFAULT 'user', originator TEXT DEFAULT 'Codex Desktop', updated_at INTEGER,
       archived INTEGER DEFAULT 0, attached_thread_parent_id TEXT);
     CREATE TABLE thread_read_receipts(thread_id TEXT PRIMARY KEY, first_unread_turn TEXT)`)
@@ -79,6 +79,42 @@ test('reads only desktop activity and recent unread outcomes, excluding BB and a
       [id(3), 'codex', 'failed', 'Build desktop', now],
     ])
     assert.equal(index.read(now), undefined)
+  } finally { index.close() }
+})
+
+test('follows the current rollout while keeping the desktop thread ID, rename and read receipt', t => {
+  const { home, put, state, history } = fixture(t)
+  put(1, 'interrupted', true, 300, 9)
+  const path = `C:\\sessions\\rollout-2026-12-15T23-28-29-${id(1)}_${id(2)}.jsonl`
+  state.prepare('UPDATE threads SET rollout_path=?').run(path)
+  history.prepare('INSERT INTO thread_turns VALUES (?, ?, ?, ?, ?, NULL)').run(id(2), 'new', 1, 'inProgress', second)
+  const index = openCodex(home, true)
+  try {
+    const active = index.read(now)![0]
+    assert.deepEqual(active, {
+      harness: 'codex', id: id(1), title: 'Build desktop', status: 'running',
+      turnKey: 'new', resumeKey: 'new', updatedAtMs: now,
+    })
+    state.prepare('UPDATE threads SET name=?').run('Новое имя')
+    const renamed = { ...active, title: 'Новое имя' }
+    assert.deepEqual(index.read(now), [renamed])
+    history.prepare("UPDATE thread_turns SET status='completed' WHERE thread_id=?").run(id(2))
+    assert.deepEqual(index.read(now), [{ ...renamed, status: 'review' }])
+    state.exec('UPDATE thread_read_receipts SET first_unread_turn=NULL')
+    assert.deepEqual(index.read(now), [])
+  } finally { index.close() }
+})
+
+test('ignores a stale running turn and unrelated rollout filenames with titles hidden', t => {
+  const { home, put, state, history } = fixture(t)
+  put(1, 'inProgress')
+  put(2, 'inProgress')
+  const path = `/sessions/rollout-2026-12-15T23-28-29-${id(1)}_${id(3)}.jsonl`
+  state.prepare('UPDATE threads SET rollout_path=?').run(path)
+  history.prepare('INSERT INTO thread_turns VALUES (?, ?, ?, ?, ?, ?)').run(id(3), 'new', 1, 'interrupted', second, second)
+  const index = openCodex(home, false)
+  try {
+    assert.deepEqual(index.read(now)?.map(r => [r.id, r.title]), [[id(2), '']])
   } finally { index.close() }
 })
 
