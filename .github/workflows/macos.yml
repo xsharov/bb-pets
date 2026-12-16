@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Restore minimized windows for app and thread links
+        run: bash tests/mac-activation.sh
       - name: Install BB CLI
         run: |
           npm install --prefix "$RUNNER_TEMP/cli" --no-fund --no-audit bb-app@0.52.0

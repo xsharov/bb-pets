@@ -1,6 +1,7 @@
 #include "platform.h"
 
 #include "i18n.h"
+#include "mac/app_activation.h"
 #include "mac/mac_util.h"
 #include "overlay_window.h"
 #include "util.h"
@@ -504,16 +505,14 @@ void Platform::ActivateBB() {
     for (NSString* identifier in @[@"dev.bb.desktop", @"dev.bb.desktop.nightly"]) {
         NSRunningApplication* app = [NSRunningApplication runningApplicationsWithBundleIdentifier:identifier].firstObject;
         if (app != nil) {
-            [app unhide];
-            [app activateWithOptions:NSApplicationActivateAllWindows];
+            ReopenApplication(app);
             return;
         }
     }
 }
 
 bool Platform::OpenCodex(const std::wstring& route) {
-    NSURL* url = [NSURL URLWithString:ToNSString(L"codex://" + route)];
-    return url != nil && [[NSWorkspace sharedWorkspace] openURL:url];
+    return OpenAppLink([NSURL URLWithString:ToNSString(L"codex://" + route)]);
 }
 
 bool Platform::OpenFolder(const std::wstring& path) {
