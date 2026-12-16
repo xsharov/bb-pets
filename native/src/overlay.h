@@ -45,7 +45,7 @@ public:
     void SetActivityVisible(bool visible);
     void SetLookAtCursor(bool enabled);
     void SetDarkTheme(bool dark);
-    void PetChanged();
+    void PetChanged(int64_t animationDurationMs = kDefaultPlusDurationMs);
     void Show();
     void Hide();
     bool IsShown() const { return shown_; }

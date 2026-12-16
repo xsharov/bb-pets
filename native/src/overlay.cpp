@@ -185,9 +185,9 @@ void Overlay::SetDarkTheme(bool dark) {
     Render(true);
 }
 
-void Overlay::PetChanged() {
+void Overlay::PetChanged(int64_t animationDurationMs) {
     lookFrame_.reset();
-    animator_.SetSpriteVersion(renderer_.SheetLayout().version, Ticks());
+    animator_.Configure(renderer_.SheetLayout().version, Ticks(), animationDurationMs);
     frameValid_ = false;
     ApplyLayout(true);
     ScheduleTimer();

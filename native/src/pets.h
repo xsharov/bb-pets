@@ -17,6 +17,7 @@ struct PetInfo {
     std::wstring spritesheet;
     std::wstring fallbackSpritesheet;
     SpriteVersion spriteVersion = SpriteVersion::V1;
+    int64_t animationDurationMs = kDefaultPlusDurationMs;
 };
 
 enum class PetSource : uint8_t { BB, Codex, Claude, Builtin };

@@ -32,6 +32,7 @@ constexpr int kSpriteColumns = 8;
 constexpr int kSpriteColumnsV2Plus = kSpriteColumns * 3;
 constexpr int kSpriteRowsV1 = 9;
 constexpr int kSpriteRowsV2 = 11;
+constexpr int kDefaultPlusDurationMs = 6600;
 constexpr int kCellWidth = 192;
 constexpr int kCellHeight = 208;
 constexpr float kCellAspect = static_cast<float>(kCellWidth) / kCellHeight;
@@ -50,7 +51,7 @@ std::optional<SpriteLayout> ResolveSpriteLayout(size_t width, size_t height, Spr
 
 class SpriteAnimator {
 public:
-    void SetSpriteVersion(SpriteVersion version, int64_t nowMs);
+    void Configure(SpriteVersion version, int64_t nowMs, int64_t animationDurationMs = kDefaultPlusDurationMs);
     void Play(PetAnim anim, int64_t nowMs);
     void Restart(int64_t nowMs);
     bool Tick(int64_t nowMs);
@@ -63,6 +64,7 @@ private:
     void Build();
 
     SpriteVersion version_ = SpriteVersion::V1;
+    int plusDurationMs_ = kDefaultPlusDurationMs;
     PetAnim anim_ = PetAnim::Idle;
     bool started_ = false;
     bool reducedMotion_ = false;

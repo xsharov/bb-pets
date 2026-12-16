@@ -54,37 +54,57 @@ void TestLook(SpriteVersion version, int columns) {
     }
 }
 
-void TestPlusTiming() {
+void TestPlusTiming(int durationMs) {
     const std::array animations = {PetAnim::Idle, PetAnim::RunningRight, PetAnim::RunningLeft, PetAnim::Waving,
                                    PetAnim::Jumping, PetAnim::Failed, PetAnim::Waiting, PetAnim::Running, PetAnim::Review};
     SpriteAnimator animator;
-    animator.SetSpriteVersion(SpriteVersion::V2Plus, 0);
+    if (durationMs == 6600) {
+        animator.Configure(SpriteVersion::V2Plus, 0);
+    } else {
+        animator.Configure(SpriteVersion::V2Plus, 0, durationMs);
+    }
     int64_t start = 0;
     for (int row = 0; row < 9; ++row) {
         animator.Play(animations[row], start);
-        for (int ms = 0; ms <= 4000; ++ms) {
+        for (int ms = 0; ms <= 2 * durationMs; ++ms) {
             animator.Tick(start + ms);
             const auto frame = animator.Frame();
-            Check(frame.row == (ms < 3000 ? row : 0));
-            Check(frame.column == ms % 1000 * 24 / 1000);
+            Check(frame.row == (ms < durationMs ? row : 0));
+            Check(frame.column == ms % durationMs * 24 / durationMs);
             Check(animator.NextDeadlineMs() > start + ms);
-            Check(animator.NextDeadlineMs() <= start + ms + 42);
+            Check(animator.NextDeadlineMs() <= start + ms + (durationMs + 23) / 24);
         }
-        start += 5000;
+        start += 3 * durationMs;
     }
     animator.Restart(start);
-    animator.Tick(start + 2959);
+    animator.Tick(start + durationMs - 1);
     Check(animator.Frame().row == 8 && animator.Frame().column == 23);
-    animator.Tick(start + 3600500);
+    animator.Tick(start + 3600LL * durationMs + durationMs / 2);
     Check(animator.Frame().row == 0 && animator.Frame().column == 12);
-    Check(animator.NextDeadlineMs() == start + 3600542);
+    Check(animator.NextDeadlineMs() == start + 3600LL * durationMs + (durationMs * 13 + 23) / 24);
+}
+
+void TestDefaultDuration() {
+    SpriteAnimator animator;
+    animator.Configure(SpriteVersion::V2, 0);
+    for (int i = 0; i < 6; ++i) animator.Tick(animator.NextDeadlineMs());
+    Check(animator.Frame().column == 0 && animator.NextDeadlineMs() - animator.Frame().durationMs == 6600);
+    for (int64_t invalid : {0LL, 399LL, 10001LL, LLONG_MAX}) {
+        animator.Configure(SpriteVersion::V2Plus, 0, invalid);
+        animator.Play(PetAnim::Waiting, 0);
+        Check(animator.Frame() == SpriteFrame{6, 0, 275});
+        animator.Tick(6599);
+        Check(animator.Frame() == SpriteFrame{6, 23, 275});
+        animator.Tick(6600);
+        Check(animator.Frame() == SpriteFrame{0, 0, 275});
+    }
 }
 
 void TestSwitching() {
     SpriteAnimator animator;
     animator.Play(PetAnim::Waving, 0);
     Check(animator.Frame() == SpriteFrame{3, 0, 140});
-    animator.SetSpriteVersion(SpriteVersion::V2Plus, 100);
+    animator.Configure(SpriteVersion::V2Plus, 100, 1000);
     animator.Tick(1059);
     Check(animator.Frame().column == 23);
     animator.SetReducedMotion(true, 1100);
@@ -94,7 +114,7 @@ void TestSwitching() {
     animator.SetReducedMotion(false, 5200);
     animator.Tick(5700);
     Check(animator.Frame().column == 12);
-    animator.SetSpriteVersion(SpriteVersion::V2, 6000);
+    animator.Configure(SpriteVersion::V2, 6000, 3000);
     Check(animator.Frame() == SpriteFrame{3, 0, 140});
     animator.Tick(6420);
     Check(animator.Frame() == SpriteFrame{3, 3, 280});
@@ -108,6 +128,7 @@ int main() {
     TestLayout();
     TestLook(cp::SpriteVersion::V2, 8);
     TestLook(cp::SpriteVersion::V2Plus, 24);
-    TestPlusTiming();
+    for (const int duration : {400, 1000, 1220, 3000, 3660, 6600, 10000}) TestPlusTiming(duration);
+    TestDefaultDuration();
     TestSwitching();
 }

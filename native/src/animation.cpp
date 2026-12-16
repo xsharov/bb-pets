@@ -8,15 +8,14 @@ namespace cp {
 namespace {
 
 constexpr int kSlowIdleFactor = 6;
-constexpr int kRepeatCount = 3;
-constexpr int kPlusCycleMs = 1000;
+constexpr int kLegacyRepeatCount = 3;
 
-std::vector<SpriteFrame> PlusFrames(PetAnim anim) {
+std::vector<SpriteFrame> PlusFrames(PetAnim anim, int durationMs) {
     std::vector<SpriteFrame> frames;
     frames.reserve(kSpriteColumnsV2Plus);
     int startMs = 0;
     for (int column = 0; column < kSpriteColumnsV2Plus; ++column) {
-        const int endMs = ((column + 1) * kPlusCycleMs + kSpriteColumnsV2Plus - 1) / kSpriteColumnsV2Plus;
+        const int endMs = ((column + 1) * durationMs + kSpriteColumnsV2Plus - 1) / kSpriteColumnsV2Plus;
         frames.push_back({static_cast<int>(anim), column, endMs - startMs});
         startMs = endMs;
     }
@@ -40,10 +39,7 @@ std::vector<SpriteFrame> SlowIdleFrames() {
     return frames;
 }
 
-std::vector<SpriteFrame> FramesFor(PetAnim anim, SpriteVersion version) {
-    if (version == SpriteVersion::V2Plus) {
-        return PlusFrames(anim);
-    }
+std::vector<SpriteFrame> LegacyFrames(PetAnim anim) {
     switch (anim) {
     case PetAnim::Idle:
         return SlowIdleFrames();
@@ -101,22 +97,25 @@ void SpriteAnimator::Build() {
         frames_.push_back({static_cast<int>(anim_), 0, 0});
         return;
     }
+    const bool plus = version_ == SpriteVersion::V2Plus;
     if (anim_ != PetAnim::Idle) {
-        const auto cycle = FramesFor(anim_, version_);
-        for (int i = 0; i < kRepeatCount; ++i) {
+        const auto cycle = plus ? PlusFrames(anim_, plusDurationMs_) : LegacyFrames(anim_);
+        const int repeats = plus ? 1 : kLegacyRepeatCount;
+        for (int i = 0; i < repeats; ++i) {
             frames_.insert(frames_.end(), cycle.begin(), cycle.end());
         }
     }
     loopStart_ = frames_.size();
-    const auto idle = FramesFor(PetAnim::Idle, version_);
+    const auto idle = plus ? PlusFrames(PetAnim::Idle, plusDurationMs_) : SlowIdleFrames();
     for (const auto& frame : idle) {
         loopDurationMs_ += frame.durationMs;
     }
     frames_.insert(frames_.end(), idle.begin(), idle.end());
 }
 
-void SpriteAnimator::SetSpriteVersion(SpriteVersion version, int64_t nowMs) {
+void SpriteAnimator::Configure(SpriteVersion version, int64_t nowMs, int64_t animationDurationMs) {
     version_ = version;
+    plusDurationMs_ = animationDurationMs >= 400 && animationDurationMs <= 10000 ? static_cast<int>(animationDurationMs) : kDefaultPlusDurationMs;
     Restart(nowMs);
 }
 

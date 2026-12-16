@@ -55,6 +55,7 @@ bool LoadPet(const std::wstring& directory, const std::wstring& folderName, cons
     } else if (manifest["spriteVersionNumber"].integer(1) >= 2) {
         pet.spriteVersion = SpriteVersion::V2;
     }
+    pet.animationDurationMs = manifest["animationDurationMs"].integer(kDefaultPlusDurationMs);
     return true;
 }
 

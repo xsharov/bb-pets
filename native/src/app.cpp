@@ -246,7 +246,7 @@ void App::SelectPet(const std::wstring& key, bool persist) {
         settings_.greetedPets.push_back(pet->key);
         ScheduleSave();
     }
-    overlay_.PetChanged();
+    overlay_.PetChanged(pet->animationDurationMs);
     RebuildNotices();
 }
 
