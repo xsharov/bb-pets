@@ -56,6 +56,7 @@ bool LoadPet(const std::wstring& directory, const std::wstring& folderName, cons
         pet.spriteVersion = SpriteVersion::V2;
     }
     pet.animationDurationMs = manifest["animationDurationMs"].integer(kDefaultPlusDurationMs);
+    pet.defaultOnFirstLaunch = source == PetSourceKey(PetSource::Builtin) && manifest["defaultOnFirstLaunch"].boolean();
     return true;
 }
 

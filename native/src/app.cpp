@@ -135,6 +135,12 @@ bool App::Initialize() {
     overlay_.SetLookAtCursor(settings_.lookAtCursor);
     overlay_.PlaceInitial(settings_);
     RefreshPets();
+    if (!settings_.existed) {
+        const auto initial = std::find_if(pets_.begin(), pets_.end(), [](const PetInfo& pet) { return pet.defaultOnFirstLaunch; });
+        if (initial != pets_.end()) {
+            settings_.petKey = initial->key;
+        }
+    }
     SelectPet(settings_.petKey, false);
     RegisterToggleHotkey();
     ScheduleSave();

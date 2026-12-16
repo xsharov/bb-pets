@@ -34,6 +34,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "package": "node tools/build.mjs --package",
+    "package:v2-plus": "node tools/build.mjs --package --v2-plus",
     "release:tag": "node tools/tag-release.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:overlay": "node tests/overlay.mjs",

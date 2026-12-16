@@ -108,3 +108,23 @@ const states = output.trim().split('\n').map(line => JSON.parse(line))
 assert.ok(states.some(state => state.visible && state.sprite))
 assert.ok(readFileSync(log, 'utf8').includes('pet bb:plus rows=11 columns=24 bounds=0.250000,0.250000,0.750000,0.750000'))
 console.log('Native overlay passed: v2-plus rejects a mislabeled v2 sheet and loads the 4608 × 2288 PNG fallback.')
+
+const first = join(home, 'first-run')
+const codex = join(first, 'codex')
+const other = join(codex, 'pets', 'other')
+mkdirSync(other, { recursive: true })
+writeFileSync(join(codex, 'config.toml'), 'selected-avatar-id = "custom:other"\n')
+copyFileSync('assets/pets/pip/spritesheet.png', join(other, 'spritesheet.png'))
+writeFileSync(join(plus, 'pet.json'), JSON.stringify({ spriteVersion: 'v2-plus', defaultOnFirstLaunch: true }))
+const firstSettings = join(first, 'settings.json')
+const launch = () => {
+  execFileSync(resolve('bin', exe), ['--plugin'], {
+    env: { ...process.env, BB_PETS_BUILTINS: join(home, 'pets'), BB_PETS_SETTINGS_DIR: first, BB_DATA_DIR: first, CODEX_HOME: codex },
+    input: '', timeout: 10000,
+  })
+  return JSON.parse(readFileSync(firstSettings, 'utf8')).pet
+}
+assert.equal(launch(), 'builtin:plus')
+writeFileSync(firstSettings, JSON.stringify({ pet: 'codex:other', petsFolder: 'codex', hotkey: '' }))
+assert.equal(launch(), 'codex:other')
+console.log('Native overlay passed: a bundled default applies on first launch and preserves a saved selection.')
