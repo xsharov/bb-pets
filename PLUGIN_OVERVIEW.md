@@ -4,7 +4,7 @@ Pip, a tiny blue courier, sits on your Mac or Windows desktop. A stack of cards 
 
 ## Multi Harness
 
-BB is selected by default. To follow both apps, open **Follow Harness** in the plugin settings or the pet menu and check **Codex** alongside **BB**. Each card carries a faint wordmark for its app.
+BB is selected by default. To follow both apps, open **Follow Harness** in the plugin settings or the pet menu and check **Codex** alongside **BB**. A faint wordmark identifies the source of each card only when both apps are selected.
 
 Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. With one app selected, the pencil starts a chat there. Click the arrow to hide all cards and the bell to bring them back. Its count covers both apps.
 

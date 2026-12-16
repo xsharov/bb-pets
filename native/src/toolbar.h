@@ -28,7 +28,7 @@ inline constexpr float kBadgeRadius = 7.0f;
 inline constexpr float kButtonWidth = 40;
 
 inline float Width(Harnesses sources) {
-    return (sources.bb && sources.codex ? 3 : 2) * kButtonWidth;
+    return (sources.Multiple() ? 3 : 2) * kButtonWidth;
 }
 
 inline ToolbarButton ButtonAt(Harnesses sources, float x) {
@@ -51,7 +51,7 @@ struct Parts {
     RectF badge;
 
     Parts(const ToolbarVisual& bar, float x, float y) {
-        showLogos = bar.harnesses.bb && bar.harnesses.codex;
+        showLogos = bar.harnesses.Multiple();
         const float middle = y + metrics::kToolbarHeight * 0.5f;
         size_t index = 0;
         auto add = [&](Harness source, ToolbarButton button) {
