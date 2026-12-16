@@ -11,7 +11,7 @@ namespace cp::bubble {
 inline constexpr float kTitleSize = 13.0f;
 inline constexpr float kSubtitleSize = 12.0f;
 inline constexpr float kBadgeTextSize = 10.0f;
-inline constexpr float kPatternHeight = 16.0f;
+inline constexpr float kPatternHeight = 20.0f;
 inline constexpr float kPatternAngle = -12.0f;
 inline constexpr float kLineHeight = 16.0f;
 inline constexpr float kLineGap = 2.0f;
@@ -26,18 +26,18 @@ inline constexpr float kTextInsetRight = kDismissSize + kDismissInset + 4.0f;
 inline constexpr float kShadowWeights[] = {0.15f, 0.06f, 0.025f, 0.012f};
 
 inline float PatternOpacity(bool dark) {
-    return dark ? 0.095f : 0.08f;
+    return dark ? 0.035f : 0.0836f;
 }
 
 template<class Draw>
 void Pattern(Harness source, Draw draw) {
-    const float step = source == Harness::Codex ? 90.0f : 48.0f;
+    const float step = source == Harness::Codex ? 135.0f : 72.0f;
     const float reach = metrics::kTrayWidth * 0.5f + step;
     for (int row = -3; row <= 3; ++row) {
-        const float offset = row % 2 == 0 ? 0.0f : step * 0.5f;
+        const float offset = step * (row % 2 == 0 ? 0.625f : 0.125f);
         for (float x = offset - step * static_cast<int>(reach / step); x <= reach; x += step) {
             const float strength = std::clamp(0.65f + x / metrics::kTrayWidth, 0.42f, 1.0f);
-            draw(PointF{x, row * 27.0f}, strength);
+            draw(PointF{x, row * 40.5f + 12.0f}, strength);
         }
     }
 }
