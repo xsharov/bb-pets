@@ -22,7 +22,14 @@
   "bbMarketplace": {
     "category": "notifications",
     "secondaryCategories": ["themes-and-appearance", "thread-management"],
-    "screenshots": ["./docs/harnesses.png", "./docs/desktop.png", "./docs/notifications.png"]
+    "screenshots": [
+      "./docs/harnesses.png",
+      "./docs/multi-harness-stack.png",
+      "./docs/multi-harness-private.png",
+      "./docs/multi-harness-hidden.png",
+      "./docs/desktop.png",
+      "./docs/notifications.png"
+    ]
   },
   "scripts": {
     "build": "node tools/build.mjs",

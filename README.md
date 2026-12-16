@@ -2,13 +2,13 @@
 
 **English** · [Русский](README.ru.md) · [Download for macOS and Windows](https://github.com/xsharov/bb-pets/releases/latest)
 
-One desktop pet for [BB](https://github.com/get-bb/bb) and local Codex threads in the ChatGPT desktop app. Watch your agents work, spot a question or a failed run and click a notification to return to its thread.
+Follow [BB](https://github.com/get-bb/bb) and local Codex threads in the ChatGPT desktop app with one pet. A card tells you when an agent needs an answer, hits an error or finishes work. Click it to return to the conversation in its app.
 
 <p align="center">
   <img src="docs/harnesses.png" alt="Pip with sample BB and Codex cards and two new-chat buttons in light and dark mode" width="90%">
 </p>
 
-Pip, a tiny blue courier, comes with the plugin. The preview uses the Windows renderer and sample threads. You can also use your own Codex pet.
+BB Pets comes with Pip, the blue courier pictured here. You can also use your own Codex pet. The screenshots show sample threads on Windows.
 
 ## Install
 
@@ -23,15 +23,7 @@ bb desktop-pets status
 
 If `bb` is missing from your PATH, replace it with `"$HOME/.bb/bin/bb"` on macOS or `& "$HOME\.bb\bin\bb.cmd"` in PowerShell.
 
-Use `bb plugin update desktop-pets` to update. Keep the version selector in the GitHub command. Release tags starting at v0.4.0 contain both native builds. The development branch requires a native build.
-
-### Upgrading from BB Pets 0.1 or 0.2
-
-BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`. Check `bb plugin source pets` before migrating. Follow these steps only for an older installation of **xsharov/bb-pets**.
-
-1. Note the theme and title privacy settings, then run `bb plugin disable pets` to stop the old companion.
-2. To keep the pet and its position, copy `~/.bb/plugins/pets/files/settings.json` into `~/.bb/plugins/desktop-pets/files/`. Create the destination directory if needed. Keep any existing settings there.
-3. Install BB Pets using one of the methods on this page and restore your theme and title preferences. Check `bb desktop-pets status`.
+Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub install command so BB selects a release with both native builds.
 
 ### Install from a ZIP
 
@@ -41,11 +33,20 @@ BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`.
 
 BB starts the pet automatically and stops it when you disable the plugin. On macOS, leave `BBPets.app` in the plugin’s `bin` folder. BB launches it and sends thread updates over standard input. The Mac app is signed ad hoc and has not been notarized by Apple. The Windows executable is unsigned. Neither ZIP requires a separate runtime or build tools.
 
+## Multi Harness
+
+BB is selected by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Follow Harness**. Changes take effect immediately.
+
+Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** on the left or the **Codex cloud** in the middle. The button on the right controls the stack.
+
+| Compact stack | Titles hidden | Cards hidden |
+| :---: | :---: | :---: |
+| ![Pip with a BB question on top and the Codex new-chat button highlighted](docs/multi-harness-stack.png) | ![BB is working and Codex is done, with both thread titles hidden](docs/multi-harness-private.png) | ![Two new-chat buttons and a bell showing three hidden notifications](docs/multi-harness-hidden.png) |
+| Hover to expand up to four cards. Scroll for more. | Turn off **Show thread titles on the desktop** to keep just the app names and statuses. | Click the bell to restore cards from both apps. |
+
+For Codex alone, check **Codex** first, then uncheck **BB**. With either app selected on its own, the pencil starts a chat there. Keep BB running because it hosts the plugin in every mode.
+
 ## Using the pet
-
-In **Settings → Installed plugins → BB Pets → Follow Harness**, check **BB**, **Codex**, or both. BB is selected by default. You can also right-click the pet and choose **Follow Harness**. To switch apps, check the new one before unchecking the current one. Changes apply immediately. BB still hosts the plugin when only Codex is selected.
-
-The faint tilted wordmarks identify each card. With both apps selected, click the **bb** symbol on the left or the **Codex** cloud in the middle to start a chat. With one app selected, the pencil opens a chat there.
 
 Click the **paw** at the bottom of the BB sidebar to hide or show the pet. It also reopens the pet after you close it from its menu. If the paw is missing, check the **…** menu in the same row. The plugin must be enabled for the button to appear.
 
