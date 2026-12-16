@@ -58,7 +58,7 @@ void TestPlusTiming(int durationMs) {
     const std::array animations = {PetAnim::Idle, PetAnim::RunningRight, PetAnim::RunningLeft, PetAnim::Waving,
                                    PetAnim::Jumping, PetAnim::Failed, PetAnim::Waiting, PetAnim::Running, PetAnim::Review};
     SpriteAnimator animator;
-    if (durationMs == 6600) {
+    if (durationMs == 3000) {
         animator.Configure(SpriteVersion::V2Plus, 0);
     } else {
         animator.Configure(SpriteVersion::V2Plus, 0, durationMs);
@@ -92,11 +92,11 @@ void TestDefaultDuration() {
     for (int64_t invalid : {0LL, 399LL, 10001LL, LLONG_MAX}) {
         animator.Configure(SpriteVersion::V2Plus, 0, invalid);
         animator.Play(PetAnim::Waiting, 0);
-        Check(animator.Frame() == SpriteFrame{6, 0, 275});
-        animator.Tick(6599);
-        Check(animator.Frame() == SpriteFrame{6, 23, 275});
-        animator.Tick(6600);
-        Check(animator.Frame() == SpriteFrame{0, 0, 275});
+        Check(animator.Frame() == SpriteFrame{6, 0, 125});
+        animator.Tick(2999);
+        Check(animator.Frame() == SpriteFrame{6, 23, 125});
+        animator.Tick(3000);
+        Check(animator.Frame() == SpriteFrame{0, 0, 125});
     }
 }
 

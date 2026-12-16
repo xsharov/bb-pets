@@ -11,18 +11,18 @@
   "id": "pixel",
   "displayName": "Pixel",
   "spriteVersion": "v2-plus",
-  "animationDurationMs": 6600,
+  "animationDurationMs": 3000,
   "spritesheetPath": "spritesheet.png"
 }
 ```
 
 ## Анимации / Animations
 
-У всех девяти анимаций одна длительность цикла. По умолчанию **24 кадра занимают 6,6 секунды** (275 мс на кадр), как самый длинный цикл v2 в состоянии покоя. Задайте общую длительность в `animationDurationMs` от 400 до 10000 мс. Например, при 3000 мс каждый кадр длится 125 мс. Если значение отсутствует или выходит за пределы диапазона, используется 6600 мс. Взгляд от этой настройки не зависит.
+По умолчанию все девять анимаций проигрывают **24 кадра за 3 секунды** (8 кадров/с, 125 мс на кадр). Задайте общую длительность в `animationDurationMs` от 400 до 10000 мс. Если значение отсутствует или выходит за пределы диапазона, используется 3000 мс. Взгляд от этой настройки не зависит.
 
 Разместите кадры слева направо. Не повторяйте первый кадр в конце. Действие проигрывается один раз, затем питомец возвращается к зацикленному `idle` в том же темпе.
 
-All nine animations share one duration. By default **24 frames take 6.6 seconds** (275 ms per frame), matching the longest v2 cycle, idle. Set `animationDurationMs` between 400 and 10000 ms. For example, 3000 ms gives each frame 125 ms. Missing or out-of-range values default to 6600 ms. Gaze directions are independent of this setting.
+All nine animations play **24 frames in 3 seconds** by default (8 fps, 125 ms per frame). Set `animationDurationMs` between 400 and 10000 ms. Missing or out-of-range values default to 3000 ms. Gaze directions are independent of this setting.
 
 Place frames left to right and omit the duplicate closing frame. Each action plays once, then the pet returns to looping `idle` at the same speed.
 
