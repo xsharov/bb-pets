@@ -1,8 +1,8 @@
 # v2-plus
 
-**Включение.** В BB Pets и Codex Pets режим выключен по умолчанию. Нажмите правой кнопкой на питомца и выберите **Открыть папку питомцев**. Добавьте подпапку с файлами ниже, затем включите **v2-plus (экспериментальный режим)** в том же меню. Список **Питомец** покажет только совместимые листы. Чтобы вернуться к v1/v2, снимите галочку. Приложение запоминает выбор для каждого режима.
+**Включение.** Нажмите правой кнопкой на любого питомца и выберите **v2-plus (экспериментальный режим)**. При первом включении появится встроенная Ardelia. Чтобы вернуться к v1/v2, снимите галочку. Для каждого режима сохраняются свой питомец и папка. Свои листы можно добавить через **Открыть папку питомцев**.
 
-**Enable the mode.** BB Pets and Codex Pets start with v2-plus off. Right-click the pet, choose **Open pets folder**, add a subfolder with the files below and check **v2-plus (experimental)**. The **Pet** menu now lists only compatible sheets. Uncheck the switch to return to v1/v2. Each mode remembers its last selection.
+**Enable the mode.** Right-click any pet and check **v2-plus (experimental)** to try the bundled Ardelia. Uncheck it to return to v1/v2. Each mode remembers its own pet and folder. Choose **Open pets folder** to add your own sheets.
 
 **Русский.** Экспериментальный формат BB Pets. Сохраните прозрачный PNG или WebP размером **4608 × 2288 пикселей** рядом с `pet.json`. Сетка состоит из **24 столбцов и 11 строк** без полей и промежутков. Размер ячейки **192 × 208 пикселей**. При масштабировании сохраняйте пропорции ячейки 12∶13 и целое число пикселей. Строки и столбцы нумеруются с нуля, начиная с левого верхнего угла.
 
@@ -87,8 +87,12 @@ node tools/preview-v2-plus.mjs path/to/pet release/preview.html
 
 Open the generated HTML file in a browser. It includes the sheet. Adjust the common duration and compare the same frame across all nine thumbnails. Press Space to pause or use the arrow keys to step through frames. To apply the timing to BB Pets, click **Сохранить pet.json**, put the downloaded manifest beside the sheet and restart the plugin.
 
-## Сборка с Gaze / Gaze package
+## Ardelia
 
-Для экспериментальной сборки положите WebP в `release/pets/sheet-gaze/spritesheet.webp` и выполните `npm run package:v2-plus`. В этом ZIP режим тоже выключен по умолчанию. При первом включении v2-plus приложение выберет Gaze, затем будет восстанавливать последний выбор. Pip доступен в обычном режиме. Обычная команда `npm run package` не включает этот локальный WebP.
+Обычные сборки BB Pets и Codex Pets включают готовый пример из `assets/pets/ardelia`. Для просмотра выполните команду ниже из корня репозитория.
 
-For the experimental build, put the WebP at `release/pets/sheet-gaze/spritesheet.webp` and run `npm run package:v2-plus`. This ZIP also starts with v2-plus off. It selects Gaze the first time you enable v2-plus and restores your last selection thereafter. Pip is available in normal mode. The standard `npm run package` excludes this local WebP.
+Both BB Pets and Codex Pets include the example from `assets/pets/ardelia`. To preview it, run this command from the repository root.
+
+```sh
+node tools/preview-v2-plus.mjs assets/pets/ardelia release/ardelia.html
+```
