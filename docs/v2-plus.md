@@ -72,3 +72,13 @@ The last two rows hold **48 directions**, one still per direction. Start at stra
 | 21 | `look-21` | 157.5° | `look-45` | 337.5° |
 | 22 | `look-22` | 165° | `look-46` | 345° |
 | 23 | `look-23` | 172.5° | `look-47` | 352.5° |
+
+## Подбор скорости / Timing preview
+
+```sh
+node tools/preview-v2-plus.mjs path/to/pet release/preview.html
+```
+
+Откройте полученный HTML в браузере. В нём уже есть спрайтшит. Ползунок меняет длительность всех девяти анимаций, а миниатюры показывают один и тот же номер кадра. Пробел ставит воспроизведение на паузу, стрелки переключают кадры. Чтобы перенести выбранный темп в BB Pets, нажмите **Сохранить pet.json**, положите файл рядом со спрайтшитом и перезапустите плагин.
+
+Open the generated HTML file in a browser. It includes the sheet. Adjust the common duration and compare the same frame across all nine thumbnails. Press Space to pause or use the arrow keys to step through frames. To apply the timing to BB Pets, click **Сохранить pet.json**, put the downloaded manifest beside the sheet and restart the plugin.
