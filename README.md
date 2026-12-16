@@ -12,6 +12,19 @@ BB Pets comes with Pip, the blue courier pictured here. You can also use your ow
 
 ## Install
 
+### Codex Pets without BB
+
+Use **Codex Pets** for local Codex threads in the ChatGPT desktop app. The ZIP includes Pip and the runtime. You can install it without BB, Git or a separate copy of Node.js.
+
+- **Windows x64** · Extract [codex-pets-0.7.0-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
+- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.7.0-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
+
+Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
+
+Choose **Close pet** before updating the app. Settings are kept separately in `%APPDATA%\CodexPets\settings.json` on Windows or `~/Library/Application Support/CodexPets/settings.json` on macOS. To avoid duplicate notifications, follow Codex in only one copy. The Windows executable is unsigned. The Mac app is signed ad hoc and has not been notarized by Apple.
+
+### BB Pets plugin
+
 Use BB Desktop 0.52.0 or later on **macOS 13 or later** (Apple Silicon or Intel) or **Windows 10 or 11 x64**. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
 
 With Git available to BB, look for **BB Pets** by **xsharov** in [BB Community](https://getbb.app/marketplace/desktop-pets) or run `bb plugin install desktop-pets@bb-community`. For a direct GitHub install, use Terminal on macOS or PowerShell on Windows.
@@ -25,9 +38,9 @@ If `bb` is missing from your PATH, replace it with `"$HOME/.bb/bin/bb"` on macOS
 
 Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub install command so BB selects a release with both native builds.
 
-### Install from a ZIP
+### Install the BB plugin from a ZIP
 
-1. Download **bb-pets-0.6.3-macos-universal.zip** or **bb-pets-0.6.3-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.7.0-macos-universal.zip** or **bb-pets-0.7.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
@@ -35,7 +48,7 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 ## Multi Harness
 
-BB is selected by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Follow Harness**. Changes take effect immediately.
+The BB plugin follows BB by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Follow Harness**. Changes take effect immediately.
 
 Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** on the left or the **Codex cloud** in the middle. The button on the right controls the stack.
 
@@ -44,7 +57,7 @@ Cards from both apps share one stack. The faint **bb** or **Codex** pattern on e
 | ![Pip with a BB question on top and the Codex new-chat button highlighted](docs/multi-harness-stack.png) | ![BB is working and Codex is done, with both thread titles hidden](docs/multi-harness-private.png) | ![Two new-chat buttons and a bell showing three hidden notifications](docs/multi-harness-hidden.png) |
 | Hover to expand up to four cards. Scroll for more. | Turn off **Show thread titles on the desktop** to keep just the app names and statuses. | Click the bell to restore cards from both apps. |
 
-For Codex alone, check **Codex** first, then uncheck **BB**. With either app selected on its own, the pencil starts a chat there. Keep BB running because it hosts the plugin in every mode.
+To follow Codex alone in the plugin, check **Codex** and then uncheck **BB**. With one app selected, the background pattern disappears and the pencil starts a chat in that app. Only the plugin needs the BB server.
 
 ## Using the pet
 
@@ -67,7 +80,7 @@ Blue means work in progress, orange means input or a host connection is needed, 
 
 ## Pets and settings
 
-On first launch the plugin reads the selected pet and size from Codex when available. It looks for local pets in `~/.bb/pets`, `~/.codex/pets` and `~/.claude/pets` in that order. Change the source in **Pets folder**. Pip is available in every folder. A custom pet is a directory containing `pet.json` and a PNG or WebP spritesheet. Both 8×9 and 8×11 sheets are supported. The last two rows of a v2 sheet let the pet look toward the pointer.
+Both editions read the selected pet and size from Codex on first launch when available. The plugin looks for local pets in `~/.bb/pets`, `~/.codex/pets` and `~/.claude/pets` in that order. Change the source in **Pets folder**. Pip is available in every folder. A custom pet is a directory containing `pet.json` and a PNG or WebP spritesheet. Both 8×9 and 8×11 sheets are supported. The last two rows of a v2 sheet let the pet look toward the pointer.
 
 **Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
 
@@ -85,7 +98,7 @@ Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP
 
 The TypeScript service uses the [BB plugin SDK](https://github.com/get-bb/bb/tree/main/packages/plugin-sdk) for BB threads. The native process receives IDs, optional titles, timestamps and status data over standard input. Title privacy applies to both apps. The plugin does not fetch transcripts, install hooks or change Claude or Codex settings.
 
-**Codex support is experimental.** Enable it on the computer running ChatGPT Desktop. BB Pets reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived, attached and BB-originated threads. Codex actions use the registered `codex://` links.
+**Codex support is experimental.** Both editions use the same local watcher on the computer running ChatGPT Desktop. It reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived, attached and BB-originated threads. Codex actions use the registered `codex://` links.
 
 When an existing [Codex App Server](https://developers.openai.com/codex/app-server/) control socket is available, BB Pets also checks for approval and input requests. Windows uses the local Codex CLI proxy for this connection. If the desktop app keeps its server private, a waiting thread may still say **Working**. BB Pets does not launch a second server.
 
@@ -93,12 +106,19 @@ The C++20 overlay is adapted from [Claude Pets](https://github.com/xsharov/claud
 
 ## Build and test
 
-Use Node.js 24 and BB 0.52.0 with its CLI. Windows builds require Visual Studio 2022 or Build Tools with MSVC x64, the Windows SDK, CMake and Ninja. On macOS, use Xcode Command Line Tools with the macOS 14 SDK or newer and CMake 3.24+. The build checks both architectures and verifies the app signature.
+Use Node.js 24. The plugin build also requires the BB 0.52.0 CLI. Windows builds require Visual Studio 2022 or Build Tools with MSVC x64, the Windows SDK, CMake and Ninja. On macOS, use Xcode Command Line Tools with the macOS 14 SDK or newer and CMake 3.24+. The build checks both architectures and verifies the app signature.
 
 ```sh
 npm ci
 npm run typecheck
 npm test
+npm run package:codex
+npm run test:codex
+```
+
+The standalone build downloads the official Node.js runtime, checks its SHA-256 digest and caches it in `build/runtimes/`. The test extracts the ZIP and runs it against sample Codex data with an empty PATH. To build the BB plugin as well, run the following commands.
+
+```sh
 npm run build
 npm run test:overlay
 npm run package
@@ -106,6 +126,6 @@ npm run package
 
 The build produces the native companion in `bin/` and the BB server and app bundles in `dist/`. The overlay test briefly displays sample threads with isolated preferences. The packaging command writes a ZIP to `release/`. To install from source, run `bb plugin install .` after building. Disable the plugin before rebuilding an in-use Windows executable.
 
-To prepare a release, build and test the same version on both platforms. Put both ZIPs in `release/` on the Windows build machine. Run `npm run release:tag` from the clean source commit. The tag points to a separate commit containing the Windows executable and the signed Mac app. The macOS workflow also produces a tested ZIP for each push to `master`.
+To prepare a release, build and test the same version on both platforms. Collect all four ZIPs in `release/` on the Windows build machine. Run `npm run release:tag` from the clean source commit. The tag points to a separate commit containing the Windows executable and the signed Mac app. Publish both editions for each platform. The macOS workflow builds and tests both ZIPs on each push to `master`.
 
 Run `node tools/make-pip.mjs` to regenerate the original sprite sheet and desktop icons.
