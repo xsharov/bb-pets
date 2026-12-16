@@ -2,14 +2,13 @@
 
 **English** · [Русский](README.ru.md) · [Download for macOS and Windows](https://github.com/xsharov/bb-pets/releases/latest)
 
-An animated desktop companion for [BB](https://github.com/get-bb/bb). Watch your agents work, spot a question or a failed run and click a notification to return to its thread. BB Pets works across providers and uses the pets you already have in Codex.
+One desktop pet for [BB](https://github.com/get-bb/bb) and local Codex threads in the ChatGPT desktop app. Watch your agents work, spot a question or a failed run and click a notification to return to its thread.
 
 <p align="center">
-  <img src="docs/macos-light.png" alt="Pip with four sample BB notifications in Russian on macOS in light mode" width="44%">
-  <img src="docs/macos-dark.png" alt="The same stack in English on macOS in dark mode" width="44%">
+  <img src="docs/harnesses.png" alt="Pip with sample BB and Codex cards and two new-chat buttons in light and dark mode" width="90%">
 </p>
 
-Pip, a tiny blue courier, comes with the plugin. The screenshots show sample threads on macOS. See the [Windows desktop](docs/desktop.png) and [expanded notifications](docs/notifications.png).
+Pip, a tiny blue courier, comes with the plugin. The preview uses the Windows renderer and sample threads. You can also use your own Codex pet.
 
 ## Install
 
@@ -44,23 +43,26 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 ## Using the pet
 
+In **Settings → Installed plugins → BB Pets → Follow Harness**, check **BB**, **Codex**, or both. BB is selected by default. You can also right-click the pet and choose **Follow Harness**. To switch apps, check the new one before unchecking the current one. Changes apply immediately. BB still hosts the plugin when only Codex is selected.
+
+The faint tilted wordmarks identify each card. With both apps selected, click the **bb** symbol on the left or the **Codex** cloud in the middle to start a chat. With one app selected, the pencil opens a chat there.
+
 Click the **paw** at the bottom of the BB sidebar to hide or show the pet. It also reopens the pet after you close it from its menu. If the paw is missing, check the **…** menu in the same row. The plugin must be enabled for the button to appear.
 
 | Action | Result |
 | --- | --- |
-| Click a notification | Open its thread in connected BB clients and bring BB Desktop forward |
+| Click a notification | Open its thread in connected BB clients or in the local ChatGPT desktop app |
 | Hover over the stack | Expand up to four notifications, then scroll through the rest |
 | Click × | Dismiss this turn |
 | Right-click a notification | Open, dismiss or mute that thread |
-| Click the pencil under the pet | Open the new thread composer in connected BB clients and focus the prompt |
-| Click the arrow or bell next to the pencil | Hide or restore the stack. The bell shows the number of hidden thread notifications |
-| Click the pet | Bring BB Desktop forward |
+| Click the arrow or bell on the right | Hide or restore the stack. The bell shows the number of hidden thread notifications |
+| Click the pet | Bring BB forward, or open Codex if it is the only selection |
 | Drag the pet | Move it and remember its position on this monitor |
 | Release while holding Alt or Option | Snap to a corner or the middle of a screen edge |
 | Right-click the pet | Select a pet, folder, size or language, toggle activity and cursor tracking, or unmute threads |
 | Control+Option+P on Mac or Ctrl+Alt+P on Windows | Hide or show the pet if the shortcut is available. You can also restore it from the menu bar or system tray |
 
-Blue means work in progress, orange means input or a host connection is needed, red means a failure, and green means an unread result. Read results are cleared by BB. Error notifications expire after an hour and completed results after seven days. The desktop menu supports English and Russian.
+Blue means work in progress, orange means input or a host connection is needed, red means a failure, and green means an unread result. Reading a result clears its card. Error notifications expire after an hour and completed results after seven days. The desktop menu supports English and Russian.
 
 ## Pets and settings
 
@@ -80,7 +82,11 @@ Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP
 
 ## How it works
 
-The TypeScript service uses the [BB plugin SDK](https://github.com/get-bb/bb/tree/main/packages/plugin-sdk) to read thread summaries, subscribe to changes and open selected threads. BB sends the open request to connected clients. The native process receives IDs, optional titles, timestamps and status data over standard input. It never needs a BB token, a network listener or provider hooks. The plugin does not fetch transcripts or change Claude or Codex settings.
+The TypeScript service uses the [BB plugin SDK](https://github.com/get-bb/bb/tree/main/packages/plugin-sdk) for BB threads. The native process receives IDs, optional titles, timestamps and status data over standard input. Title privacy applies to both apps. The plugin does not fetch transcripts, install hooks or change Claude or Codex settings.
+
+**Codex support is experimental.** Enable it on the computer running ChatGPT Desktop. BB Pets reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived, attached and BB-originated threads. Codex actions use the registered `codex://` links.
+
+When an existing [Codex App Server](https://developers.openai.com/codex/app-server/) control socket is available, BB Pets also checks for approval and input requests. Windows uses the local Codex CLI proxy for this connection. If the desktop app keeps its server private, a waiting thread may still say **Working**. BB Pets does not launch a second server.
 
 The C++20 overlay is adapted from [Claude Pets](https://github.com/xsharov/claude-pets/tree/9ee4ec240e9151f13b9f9ef7c5d661d4e719d9ef) under the [MIT license](LICENSE). It uses Direct2D on Windows and AppKit/Core Animation on macOS.
 

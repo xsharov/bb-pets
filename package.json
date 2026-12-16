@@ -10,7 +10,7 @@
   },
   "bb": {
     "name": "BB Pets",
-    "description": "An animated pet on macOS and Windows shows which BB threads need you. Click a notification to return to the conversation.",
+    "description": "One pet for BB and local Codex threads on macOS and Windows. Click a notification to return to the conversation in its app.",
     "branding": {
       "icon": "./assets/paw.svg",
       "experimental_icons": { "paw": "./assets/paw.svg" }
@@ -22,7 +22,7 @@
   "bbMarketplace": {
     "category": "notifications",
     "secondaryCategories": ["themes-and-appearance", "thread-management"],
-    "screenshots": ["./docs/desktop.png", "./docs/notifications.png"]
+    "screenshots": ["./docs/harnesses.png", "./docs/desktop.png", "./docs/notifications.png"]
   },
   "scripts": {
     "build": "node tools/build.mjs",
