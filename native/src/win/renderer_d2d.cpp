@@ -209,7 +209,7 @@ bool Renderer::EnsureSurface(int widthPx, int heightPx) {
     return true;
 }
 
-bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, std::wstring& error) {
+bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredVersion, std::wstring& error) {
     UnloadSpritesheet();
     ComPtr<IWICBitmapDecoder> decoder;
     HRESULT hr = wicFactory_->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder);
@@ -227,21 +227,18 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, int declaredVersion, st
     UINT width = 0;
     UINT height = 0;
     converter->GetSize(&width, &height);
-    if (width < kSpriteColumns || height == 0) {
+    const auto layout = ResolveSpriteLayout(width, height, declaredVersion);
+    if (!layout) {
         error = L"size";
         return false;
     }
-    cellWidth_ = static_cast<float>(width) / kSpriteColumns;
-    const float expectedCell = cellWidth_ / kCellAspect;
-    const int rowsFromImage = static_cast<int>(std::lround(static_cast<float>(height) / expectedCell));
-    spriteRows_ = rowsFromImage >= kSpriteRowsV2 || (declaredVersion >= 2 && rowsFromImage > kSpriteRowsV1) ? kSpriteRowsV2 : kSpriteRowsV1;
-    cellHeight_ = static_cast<float>(height) / spriteRows_;
     ComPtr<IWICBitmap> cached;
     if (FAILED(wicFactory_->CreateBitmapFromSource(converter.Get(), WICBitmapCacheOnLoad, &cached))) {
         error = L"decode";
         return false;
     }
-    contentBounds_ = ComputeContentBounds(cached.Get(), width, height, spriteRows_, cellWidth_, cellHeight_);
+    sheetLayout_ = *layout;
+    contentBounds_ = ComputeContentBounds(cached.Get(), width, height, layout->Rows(), layout->cellWidth, layout->cellHeight);
     sheetSource_ = cached;
     sheetPath_ = path;
     sheetVersion_ = declaredVersion;
@@ -253,7 +250,7 @@ void Renderer::UnloadSpritesheet() {
     sheetBitmap_.Reset();
     sheetPath_.clear();
     contentBounds_ = RectF{0.0f, 0.0f, 1.0f, 1.0f};
-    spriteRows_ = kSpriteRowsV1;
+    sheetLayout_ = {};
 }
 
 bool Renderer::HasSprite() const {
@@ -471,13 +468,15 @@ void Renderer::DrawPet(const RectF& rect, const SpriteFrame& frame, float opacit
         DrawPetPlaceholder(rect);
         return;
     }
-    const D2D1_RECT_F source = D2D1::RectF(frame.column * cellWidth_, frame.row * cellHeight_, (frame.column + 1) * cellWidth_, (frame.row + 1) * cellHeight_);
+    const float cellWidth = sheetLayout_.cellWidth;
+    const float cellHeight = sheetLayout_.cellHeight;
+    const D2D1_RECT_F source = D2D1::RectF(frame.column * cellWidth, frame.row * cellHeight, (frame.column + 1) * cellWidth, (frame.row + 1) * cellHeight);
     const float leftPx = std::round(rect.left * scale_);
     const float topPx = std::round(rect.top * scale_);
     const float widthPx = std::round((rect.right - rect.left) * scale_);
     const float heightPx = std::round((rect.bottom - rect.top) * scale_);
     const D2D1_RECT_F snapped = D2D1::RectF(leftPx / scale_, topPx / scale_, (leftPx + widthPx) / scale_, (topPx + heightPx) / scale_);
-    const bool upscale = widthPx >= cellWidth_ - 0.5f;
+    const bool upscale = widthPx >= cellWidth - 0.5f;
     if (context_ != nullptr) {
         context_->DrawBitmap(sheetBitmap_.Get(), snapped, opacity,
                              upscale ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, &source, nullptr);

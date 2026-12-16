@@ -1,5 +1,7 @@
 #pragma once
 
+#include "animation.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -14,7 +16,7 @@ struct PetInfo {
     std::wstring description;
     std::wstring spritesheet;
     std::wstring fallbackSpritesheet;
-    int spriteVersion = 1;
+    SpriteVersion spriteVersion = SpriteVersion::V1;
 };
 
 enum class PetSource : uint8_t { BB, Codex, Claude, Builtin };

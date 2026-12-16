@@ -187,7 +187,7 @@ void Overlay::SetDarkTheme(bool dark) {
 
 void Overlay::PetChanged() {
     lookFrame_.reset();
-    animator_.Restart(Ticks());
+    animator_.SetSpriteVersion(renderer_.SheetLayout().version, Ticks());
     frameValid_ = false;
     ApplyLayout(true);
     ScheduleTimer();
@@ -208,7 +208,7 @@ void Overlay::RefreshAnim(int64_t now) {
 }
 
 bool Overlay::LookEligible() const {
-    if (!lookAtCursor_ || renderer_.SpriteRows() < kSpriteRowsV2 || dragging_ || hoverMascot_ || snapping_ || !shown_) {
+    if (!lookAtCursor_ || renderer_.SheetLayout().version == SpriteVersion::V1 || dragging_ || hoverMascot_ || snapping_ || !shown_) {
         return false;
     }
     const PetAnim anim = EffectiveAnim();
@@ -240,7 +240,7 @@ void Overlay::UpdateLook(int64_t now) {
     }
     nextLookPollMs_ = now + (distance <= radius * 1.3f ? 50 : 250);
     const bool active = distance <= radius && now - lastCursorMoveMs_ < kLookIdleMs && distance > mascotWidth_ * 0.25f * scale;
-    std::optional<SpriteFrame> next = active ? LookFrameToward(dx, dy) : std::nullopt;
+    std::optional<SpriteFrame> next = active ? renderer_.SheetLayout().LookFrameToward(dx, dy) : std::nullopt;
     if (next != lookFrame_) {
         const bool ended = lookFrame_.has_value() && !next.has_value();
         lookFrame_ = next;

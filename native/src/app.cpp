@@ -233,8 +233,9 @@ void App::SelectPet(const std::wstring& key, bool persist) {
     activePetKey_ = pet->key;
     if (LogEnabled()) {
         const RectF& bounds = graphics.SpriteContentBounds();
-        LogLine("pet " + Narrow(pet->key) + " rows=" + std::to_string(graphics.SpriteRows()) + " bounds=" + std::to_string(bounds.left) + "," + std::to_string(bounds.top) + "," +
-                std::to_string(bounds.right) + "," + std::to_string(bounds.bottom));
+        const auto& layout = graphics.SheetLayout();
+        LogLine("pet " + Narrow(pet->key) + " rows=" + std::to_string(layout.Rows()) + " columns=" + std::to_string(layout.Columns()) +
+                " bounds=" + std::to_string(bounds.left) + "," + std::to_string(bounds.top) + "," + std::to_string(bounds.right) + "," + std::to_string(bounds.bottom));
     }
     if (persist || settings_.petKey != pet->key) {
         settings_.petKey = pet->key;

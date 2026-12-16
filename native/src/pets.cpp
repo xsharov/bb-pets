@@ -50,7 +50,11 @@ bool LoadPet(const std::wstring& directory, const std::wstring& folderName, cons
     pet.description = Widen(manifest["description"].str());
     pet.spritesheet = sheet;
     pet.fallbackSpritesheet = (FileExists(png) && ToLower(png) != ToLower(sheet)) ? png : std::wstring();
-    pet.spriteVersion = static_cast<int>(manifest["spriteVersionNumber"].integer(1));
+    if (manifest["spriteVersion"].str() == "v2-plus") {
+        pet.spriteVersion = SpriteVersion::V2Plus;
+    } else if (manifest["spriteVersionNumber"].integer(1) >= 2) {
+        pet.spriteVersion = SpriteVersion::V2;
+    }
     return true;
 }
 

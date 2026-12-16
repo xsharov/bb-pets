@@ -30,6 +30,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/cli" --no-fund --no-audit bb-app@0.52.0
           echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
       - run: npm run package
+      - run: ctest --test-dir native/build/release --output-on-failure
       - name: Test the packaged companion
         run: |
           unzip -q release/*-macos-universal.zip -d "$RUNNER_TEMP/BB Pets"
