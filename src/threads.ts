@@ -1,6 +1,7 @@
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 
 export type PetThread = {
+  harness: 'bb' | 'codex'
   id: string
   title: string
   status: 'running' | 'waiting' | 'failed' | 'review'
@@ -38,6 +39,10 @@ function inProgress(view: State) {
   return view.status === 'running' || view.status === 'waiting'
 }
 
+export function threadTitle(value: string) {
+  return Array.from(value.trim().replace(/\s+/gu, ' ')).slice(0, 180).join('')
+}
+
 function project(row: Thread, previous?: PetThread): PetThread | undefined {
   const view = state(row)
   if (!view) return
@@ -49,8 +54,7 @@ function project(row: Thread, previous?: PetThread): PetThread | undefined {
   const resumeKey = String(inProgress(view) ? changedAt : updatedAtMs)
   const turnKey = sameTurn ? previous.turnKey : resumeKey
   const label = row.title?.trim() || row.titleFallback?.trim() || ''
-  const title = Array.from(label.replace(/\s+/gu, ' ')).slice(0, 180).join('')
-  return { id: row.id, title, ...view, turnKey, resumeKey, updatedAtMs }
+  return { harness: 'bb', id: row.id, title: threadTitle(label), ...view, turnKey, resumeKey, updatedAtMs }
 }
 
 const relevantChanges = new Set([
