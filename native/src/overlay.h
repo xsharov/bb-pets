@@ -21,7 +21,7 @@ struct OverlayCallbacks {
     std::function<void(const Notice&, PointI)> noticeMenu;
     std::function<void(PointI)> contextMenu;
     std::function<void()> mascotClicked;
-    std::function<void()> newThread;
+    std::function<void(Harness)> newThread;
     std::function<void(bool)> activityVisibilityRequested;
     std::function<void(const std::wstring&, PointI)> positionChanged;
 };
@@ -40,6 +40,7 @@ public:
 
     void PlaceInitial(const Settings& settings);
     void SetMascotWidth(int widthDip);
+    void SetHarnesses(Harnesses harnesses);
     void SetNotices(std::vector<Notice> notices, PetAnim mascotAnim);
     void SetActivityVisible(bool visible);
     void SetLookAtCursor(bool enabled);
@@ -53,12 +54,13 @@ public:
     PointI Anchor() const { return anchor_; }
 
 private:
-    enum class HitPart : uint8_t { None, Mascot, NewThread, Activity, Pill, Peek, Dismiss };
+    enum class HitPart : uint8_t { None, Mascot, Toolbar, Pill, Peek, Dismiss };
     enum class LayoutChange : uint8_t { None, Moved, Geometry };
 
     struct Hit {
         HitPart part = HitPart::None;
         int pill = -1;
+        ToolbarButton button = ToolbarButton::None;
         bool operator==(const Hit&) const = default;
         bool IsTray() const { return part == HitPart::Pill || part == HitPart::Peek || part == HitPart::Dismiss; }
     };
@@ -165,6 +167,7 @@ private:
 
     PointI anchor_ = {};
     int mascotWidth_ = 112;
+    Harnesses harnesses_;
     std::vector<Notice> notices_;
     std::vector<PillState> pills_;
     PetAnim baseAnim_ = PetAnim::Idle;

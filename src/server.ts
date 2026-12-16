@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 import { z } from 'zod'
 import { connectOverlay, startOverlay, type Companion } from './companion.ts'
+import { bbOnly, harnessRpc, selection, type Selection } from './harness.ts'
 
 export default function plugin(bb: BbPluginApi) {
   const binary = process.platform === 'win32' ? '../bin/bb-pets.exe'
@@ -29,7 +30,21 @@ export default function plugin(bb: BbPluginApi) {
   let restart: (() => void) | undefined
   settings.onChange(next => pet?.configure(next))
 
-  bb.rpc.register({ togglePet: { input: z.null(), output: z.null() } }, {
+  async function getHarnesses() {
+    const saved = selection.safeParse(await bb.storage.kv.get('harnesses'))
+    return saved.success ? saved.data : bbOnly
+  }
+
+  async function setHarnesses(value: Selection) {
+    await bb.storage.kv.set('harnesses', value)
+    pet?.follow(value)
+    bb.rpc.experimental_invalidate(['harnesses'])
+    return value
+  }
+
+  bb.rpc.register({ ...harnessRpc, togglePet: { input: z.null(), output: z.null() } }, {
+    getHarnesses,
+    setHarnesses,
     togglePet() {
       if (pet) pet.toggle()
       else if (restart) restart()
@@ -42,11 +57,11 @@ export default function plugin(bb: BbPluginApi) {
     async start(signal) {
       const directory = bb.storage.experimental_directory()
       while (!signal.aborted) {
-        const options = await settings.get()
+        const [options, harnesses] = await Promise.all([settings.get(), getHarnesses()])
         if (signal.aborted) return
         const child = startOverlay(executable, builtins, directory)
         try {
-          await connectOverlay(bb, child, signal, options, current => { pet = current })
+          await connectOverlay(bb, child, signal, options, current => { pet = current }, harnesses, setHarnesses)
         } finally {
           pet = undefined
         }

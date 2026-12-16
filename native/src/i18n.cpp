@@ -5,7 +5,7 @@ namespace cp {
 namespace {
 
 const Strings kEnglish = {
-    L"BB thread",
+    L"{} thread",
     L"Working",
     L"Starting",
     L"Stopping",
@@ -29,7 +29,10 @@ const Strings kEnglish = {
     L"Huge",
     L"Show activity",
     L"Follow the cursor",
+    L"Follow Harness",
     L"Open BB",
+    L"Open Codex",
+    L"Could not open Codex. Check that the ChatGPT desktop app is installed.",
     L"Open pets folder",
     L"Pets folder",
     L"Language",
@@ -46,7 +49,7 @@ const Strings kEnglish = {
 };
 
 const Strings kRussian = {
-    L"Чат BB",
+    L"Чат {}",
     L"В работе",
     L"Запускается",
     L"Останавливается",
@@ -70,7 +73,10 @@ const Strings kRussian = {
     L"Огромный",
     L"Показывать активность",
     L"Следить за курсором",
+    L"Следить за чатами",
     L"Открыть BB",
+    L"Открыть Codex",
+    L"Не удалось открыть Codex. Проверьте, установлено ли приложение ChatGPT.",
     L"Открыть папку питомцев",
     L"Папка с питомцами",
     L"Язык",

@@ -104,6 +104,7 @@ private:
     ComPtr<IDWriteTextFormat> titleFormat_;
     ComPtr<IDWriteTextFormat> subtitleFormat_;
     ComPtr<IDWriteTextFormat> badgeFormat_;
+    ComPtr<IDWriteTextFormat> brandFormat_;
     ComPtr<IDWriteInlineObject> ellipsis_;
     ComPtr<IWICBitmapSource> sheetSource_;
     ComPtr<ID2D1Bitmap> sheetBitmap_;

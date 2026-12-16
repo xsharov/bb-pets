@@ -351,6 +351,11 @@ void Platform::ActivateBB() {
     }, 0);
 }
 
+bool Platform::OpenCodex(const std::wstring& route) {
+    const std::wstring url = L"codex://" + route;
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+}
+
 bool Platform::OpenFolder(const std::wstring& path) {
     const HINSTANCE result = ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     return reinterpret_cast<INT_PTR>(result) > 32;

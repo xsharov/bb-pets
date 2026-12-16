@@ -41,7 +41,7 @@ Overlay::Hit Overlay::HitTest(PointI clientPx) const {
     }
     const PointF point = {clientPx.x / layout_.scale, clientPx.y / layout_.scale};
     if (ContainsRounded(layout_.toolbar, point, kToolbarRadius)) {
-        return {point.x < (layout_.toolbar.left + layout_.toolbar.right) * 0.5f ? HitPart::NewThread : HitPart::Activity};
+        return {HitPart::Toolbar, -1, toolbar::ButtonAt(harnesses_, point.x - layout_.toolbar.left)};
     }
     if ((hover_.part == HitPart::Pill || hover_.part == HitPart::Dismiss) && hover_.pill >= 0 && hover_.pill < static_cast<int>(pills_.size())) {
         const PillState& pill = pills_[static_cast<size_t>(hover_.pill)];
@@ -221,7 +221,7 @@ void Overlay::OnPrimaryUp(PointI clientPx) {
         return;
     }
     const Hit released = HitTest(clientPx);
-    if (pressed.part != HitPart::Mascot && (released.part != pressed.part || released.pill != pressed.pill)) {
+    if (pressed.part != HitPart::Mascot && released != pressed) {
         return;
     }
     switch (pressed.part) {
@@ -230,14 +230,11 @@ void Overlay::OnPrimaryUp(PointI clientPx) {
             callbacks_.mascotClicked();
         }
         break;
-    case HitPart::NewThread:
-        if (callbacks_.newThread) {
-            callbacks_.newThread();
-        }
-        break;
-    case HitPart::Activity:
-        if (callbacks_.activityVisibilityRequested) {
-            callbacks_.activityVisibilityRequested(!activityVisible_);
+    case HitPart::Toolbar:
+        if (pressed.button == ToolbarButton::Activity) {
+            if (callbacks_.activityVisibilityRequested) callbacks_.activityVisibilityRequested(!activityVisible_);
+        } else if (callbacks_.newThread) {
+            callbacks_.newThread(pressed.button == ToolbarButton::NewCodex ? Harness::Codex : Harness::BB);
         }
         break;
     case HitPart::Peek:

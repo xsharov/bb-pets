@@ -6,11 +6,14 @@ import { PassThrough } from 'node:stream'
 import { setImmediate } from 'node:timers/promises'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 import { connectOverlay, type Companion } from '../src/companion.ts'
+import type { watchCodex } from '../src/codex.ts'
+import type { Selection } from '../src/harness.ts'
 
-function fixture() {
+function fixture(startCodex?: typeof watchCodex) {
   const calls: unknown[] = []
   const signals: unknown[] = []
   const warnings: string[] = []
+  const saved: Selection[] = []
   let listeners = 0
   const bb = {
     log: { warn: (line: string) => warnings.push(line) },
@@ -45,9 +48,49 @@ function fixture() {
     child.emit('close', 0)
   })
   const done = connectOverlay(bb, child as unknown as ChildProcessWithoutNullStreams, controller.signal,
-    { theme: 'auto', showTitles: false }, current => { pet = current })
-  return { calls, signals, warnings, child, controller, done, messages, pet, listeners: () => listeners }
+    { theme: 'auto', showTitles: false }, current => { pet = current }, undefined, async value => {
+      saved.push(value)
+      pet.follow(value)
+      return value
+    }, startCodex)
+  return { calls, signals, warnings, child, controller, done, messages, pet, saved, listeners: () => listeners }
 }
+
+test('switches subscriptions and buttons together, preserving title privacy and BB routing', async () => {
+  const subscriptions: boolean[] = []
+  let stopped = 0
+  const f = fixture((titles, publish) => {
+    subscriptions.push(titles)
+    publish([{ harness: 'codex', id: 'thread-1', title: 'Private Codex', status: 'running',
+      turnKey: 'a', resumeKey: 'a', updatedAtMs: 1 }])
+    return () => { stopped++ }
+  })
+  await setImmediate()
+  const last = () => JSON.parse(f.messages.at(-1)!)
+  assert.deepEqual(last().harnesses, { bb: true, codex: false })
+  assert.deepEqual(subscriptions, [])
+  f.pet.follow({ bb: true, codex: true })
+  assert.deepEqual(last().threads.map((r: { harness: string }) => r.harness), ['bb', 'codex'])
+  assert.ok(!f.messages.join('').includes('Private'))
+  f.child.stdout.write('{"follow":{"bb":false,"codex":false}}\n{"follow":{"bb":false,"codex":true}}\n')
+  assert.deepEqual(f.saved, [{ bb: false, codex: true }])
+  assert.equal(f.listeners(), 0)
+  assert.equal(last().threads.length, 1)
+  f.child.stdout.write('{"open":"thread-1"}\n{"newThread":true}\n')
+  assert.deepEqual(f.calls, [])
+  assert.deepEqual(f.signals, [])
+  f.pet.configure({ theme: 'light', showTitles: true })
+  assert.equal(last().threads[0].title, 'Private Codex')
+  assert.deepEqual(subscriptions, [false, true])
+  f.pet.follow({ bb: true, codex: false })
+  assert.equal(stopped, 2)
+  assert.equal(last().threads.length, 0)
+  await setImmediate()
+  assert.equal(last().threads[0].harness, 'bb')
+  f.controller.abort()
+  await f.done
+  assert.equal(f.listeners(), 0)
+})
 
 test('new thread works before the thread list loads and sends no thread data', async () => {
   const f = fixture()

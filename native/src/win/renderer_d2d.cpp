@@ -122,12 +122,14 @@ bool Renderer::Initialize() {
     const std::wstring family = PickFontFamily(writeFactory_.Get());
     if (!CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_SEMI_BOLD, kTitleSize, titleFormat_) ||
         !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_NORMAL, kSubtitleSize, subtitleFormat_) ||
+        !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_BOLD, kBrandTextSize, brandFormat_) ||
         !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_SEMI_BOLD, kBadgeTextSize, badgeFormat_)) {
         return false;
     }
     badgeFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     badgeFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     badgeFormat_->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_DEFAULT, 0, 0);
+    brandFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     memoryDc_ = CreateCompatibleDC(nullptr);
     return memoryDc_ != nullptr && CreateTarget();
 }
@@ -326,7 +328,7 @@ IDWriteTextLayout* Renderer::Layout(const std::wstring& text, IDWriteTextFormat*
     std::wstring key = text;
     key.push_back(L'\x1f');
     key.append(std::to_wstring(static_cast<int>(std::lround(width * 4.0f))));
-    key.push_back(bold ? L'b' : (format == badgeFormat_.Get() ? L'g' : L'r'));
+    key.push_back(format == brandFormat_.Get() ? L'h' : bold ? L'b' : format == badgeFormat_.Get() ? L'g' : L'r');
     auto found = layouts_.find(key);
     if (found != layouts_.end()) {
         return found->second.Get();
@@ -563,8 +565,16 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     if (bar.hovered != ToolbarButton::None) {
         target_->FillRoundedRectangle(D2D1::RoundedRect(ToD2D(parts.highlight), kButtonRadius, kButtonRadius), Brush(palette.hoverOverlay, 1.0f));
     }
-    target_->FillRectangle(ToD2D(parts.divider), Brush(palette.border, 1.0f));
-    DrawToolbarIcon(ToolbarIcon::NewThread, parts.compose, palette.text);
+    for (const auto& button : parts.compose) {
+        if (button.harness == Harness::None) continue;
+        const auto color = palette.Brand(button.harness);
+        target_->FillRectangle(ToD2D(button.divider), Brush(palette.border, 1.0f));
+        DrawToolbarIcon(ToolbarIcon::NewThread, button.pencil, color);
+        const auto& rect = button.label;
+        if (auto* text = Layout(HarnessName(button.harness), brandFormat_.Get(), rect.right - rect.left, true)) {
+            target_->DrawTextLayout(D2D1::Point2F(rect.left, rect.top), text, Brush(color, 1.0f));
+        }
+    }
     DrawToolbarIcon(bar.activity, parts.activity, palette.text);
     if (bar.badge.empty()) {
         return;

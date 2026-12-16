@@ -43,6 +43,8 @@ private:
     void SaveNow();
 
     void OpenNotice(const Notice& notice);
+    void ActivatePrimary();
+    void OpenCodex(const std::wstring& route);
     void DismissNotice(const Notice& notice);
     void SetActivityVisible(bool visible);
     void ShowPet();
@@ -62,6 +64,7 @@ private:
     Platform platform_;
     Overlay overlay_;
     SessionMonitor monitor_;
+    Harnesses harnesses_;
     std::optional<Greeting> greeting_;
     std::vector<SessionView> sessions_;
     bool hotkeyRegistered_ = false;

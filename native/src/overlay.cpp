@@ -149,6 +149,12 @@ void Overlay::SetNotices(std::vector<Notice> notices, PetAnim mascotAnim) {
     ScheduleTimer();
 }
 
+void Overlay::SetHarnesses(Harnesses harnesses) {
+    harnesses_ = harnesses;
+    if (hover_.part == HitPart::Toolbar) hover_ = {};
+    ApplyLayout(true);
+}
+
 void Overlay::SetActivityVisible(bool visible) {
     if (activityVisible_ == visible) {
         return;
@@ -333,8 +339,8 @@ void Overlay::Paint() {
     }
     ToolbarVisual bar;
     bar.rect = layout_.toolbar;
-    if (hover_.part == HitPart::NewThread) bar.hovered = ToolbarButton::NewThread;
-    if (hover_.part == HitPart::Activity) bar.hovered = ToolbarButton::Activity;
+    bar.harnesses = harnesses_;
+    bar.hovered = hover_.button;
     bar.activity = activityVisible_ == layout_.trayAbove ? ToolbarIcon::Down : ToolbarIcon::Up;
     if (!activityVisible_ || Expanded()) {
         const auto count = std::count_if(notices_.begin(), notices_.end(), [](const Notice& notice) { return notice.kind == NoticeKind::Session; });

@@ -44,6 +44,9 @@ enum Command : uint32_t {
     kCommandPetsBB,
     kCommandPetsClaude,
     kCommandPetsCodex,
+    kCommandFollowBB,
+    kCommandFollowCodex,
+    kCommandOpenCodex,
 };
 
 constexpr int kSizes[] = {80, 112, 160, 224};
@@ -59,7 +62,7 @@ int NearestSizeIndex(int width) {
 }
 
 bool Activates(uint32_t command) {
-    return command == kCommandOpenBB || command == kCommandOpenPetsFolder || command == kCommandOpenSession || command == kCommandClose;
+    return command == kCommandOpenBB || command == kCommandOpenCodex || command == kCommandOpenPetsFolder || command == kCommandOpenSession || command == kCommandClose;
 }
 
 MenuItem Item(uint32_t command, std::wstring label, bool checked = false) {
@@ -105,10 +108,14 @@ bool App::Initialize() {
     callbacks.dismissNotice = [this](const Notice& notice) { DismissNotice(notice); };
     callbacks.noticeMenu = [this](const Notice& notice, PointI screen) { ShowNoticeMenu(notice, screen); };
     callbacks.contextMenu = [this](PointI screen) { ShowContextMenu(screen); };
-    callbacks.mascotClicked = [this] { platform_.ActivateBB(); };
-    callbacks.newThread = [this] {
-        platform_.ActivateBB();
-        monitor_.NewThread();
+    callbacks.mascotClicked = [this] { ActivatePrimary(); };
+    callbacks.newThread = [this](Harness source) {
+        if (source == Harness::Codex && harnesses_.codex) {
+            OpenCodex(L"threads/new");
+        } else if (source == Harness::BB && harnesses_.bb) {
+            platform_.ActivateBB();
+            monitor_.NewThread();
+        }
     };
     callbacks.activityVisibilityRequested = [this](bool visible) { SetActivityVisible(visible); };
     callbacks.positionChanged = [this](const std::wstring& monitorKey, PointI anchor) {
@@ -247,7 +254,7 @@ void App::RebuildNotices() {
     if (greeting_.has_value() && now >= greeting_->startedAtMs + kGreetingLifetimeMs) {
         greeting_.reset();
     }
-    std::vector<Notice> notices = BuildNotices(sessions_, settings_, greeting_, now);
+    std::vector<Notice> notices = BuildNotices(sessions_, harnesses_, settings_, greeting_, now);
     const int64_t nextExpiry = NextExpiryMs(notices);
     const PetAnim anim = MascotAnimFor(notices);
     noticeCount_ = notices.size();
@@ -280,6 +287,11 @@ void App::OnSessionsChanged() {
         settings_.theme = *update.theme;
         ApplyTheme();
     }
+    if (update.harnesses && *update.harnesses != harnesses_) {
+        harnesses_ = *update.harnesses;
+        overlay_.SetHarnesses(harnesses_);
+        if (!update.sessions) RebuildNotices();
+    }
     if (update.toggleVisibility) {
         TogglePet();
     } else if (update.visible) {
@@ -292,11 +304,11 @@ void App::OnSessionsChanged() {
     if (update.sessions) {
         for (auto& [id, key] : settings_.dismissed) {
             const auto prior = std::find_if(sessions_.begin(), sessions_.end(), [&](const SessionView& row) {
-                return row.sessionId == id && row.resumeKey == key;
+                return row.resumeKey == key && row.Key() == id;
             });
             if (prior == sessions_.end()) continue;
             for (const auto& next : *update.sessions) {
-                if (next.sessionId == id && next.turnKey == prior->turnKey && next.resumeKey != key) {
+                if (next.harness == prior->harness && next.sessionId == prior->sessionId && next.turnKey == prior->turnKey && next.resumeKey != key) {
                     key = next.resumeKey;
                     ScheduleSave();
                     break;
@@ -355,15 +367,28 @@ void App::OnTimer(uint32_t id) {
     }
 }
 
+void App::ActivatePrimary() {
+    if (harnesses_.bb) platform_.ActivateBB();
+    else OpenCodex(L"launch");
+}
+
+void App::OpenCodex(const std::wstring& route) {
+    if (!platform_.OpenCodex(route)) platform_.Alert(Text().codexUnavailable, L"BB Pets", AlertKind::Warning);
+}
+
 void App::OpenNotice(const Notice& notice) {
     if (notice.kind == NoticeKind::Greeting) {
         greeting_.reset();
         RebuildNotices();
-        platform_.ActivateBB();
+        ActivatePrimary();
         return;
     }
-    platform_.ActivateBB();
-    monitor_.Open(notice.id);
+    if (notice.harness == Harness::Codex && harnesses_.codex) {
+        OpenCodex(L"threads/" + Widen(notice.threadId));
+    } else if (notice.harness == Harness::BB && harnesses_.bb) {
+        platform_.ActivateBB();
+        monitor_.Open(notice.threadId);
+    }
 }
 
 void App::DismissNotice(const Notice& notice) {
@@ -453,13 +478,22 @@ void App::ShowContextMenu(PointI screen) {
     }
     menu.push_back(std::move(sizeMenu));
     menu.push_back(Separator());
+    MenuItem follow = Submenu(text.menuFollowHarness);
+    auto bb = Item(kCommandFollowBB, L"BB", harnesses_.bb);
+    auto codex = Item(kCommandFollowCodex, L"Codex", harnesses_.codex);
+    bb.enabled = harnesses_.codex;
+    codex.enabled = harnesses_.bb;
+    follow.children.push_back(std::move(bb));
+    follow.children.push_back(std::move(codex));
+    menu.push_back(std::move(follow));
     menu.push_back(Item(kCommandShowActivity, text.menuShowActivity, settings_.showActivity));
     menu.push_back(Item(kCommandLookAtCursor, text.menuLookAtCursor, settings_.lookAtCursor));
     if (!settings_.muted.empty()) {
         menu.push_back(Item(kCommandUnmuteAll, text.menuUnmuteAll));
     }
     menu.push_back(Separator());
-    menu.push_back(Item(kCommandOpenBB, text.menuOpenBB));
+    if (harnesses_.bb) menu.push_back(Item(kCommandOpenBB, text.menuOpenBB));
+    if (harnesses_.codex) menu.push_back(Item(kCommandOpenCodex, text.menuOpenCodex));
     menu.push_back(Item(kCommandOpenPetsFolder, text.menuOpenPetsFolder));
     menu.push_back(Separator());
     MenuItem languageMenu = Submenu(text.menuLanguage);
@@ -553,6 +587,15 @@ void App::ExecuteCommand(uint32_t command) {
         break;
     case kCommandOpenBB:
         platform_.ActivateBB();
+        break;
+    case kCommandOpenCodex:
+        OpenCodex(L"launch");
+        break;
+    case kCommandFollowBB:
+        if (harnesses_.codex) monitor_.Follow({!harnesses_.bb, true});
+        break;
+    case kCommandFollowCodex:
+        if (harnesses_.bb) monitor_.Follow({true, !harnesses_.codex});
         break;
     case kCommandOpenPetsFolder: {
         const std::wstring folder = PetFolder(petSource_);

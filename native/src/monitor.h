@@ -14,6 +14,7 @@ namespace cp {
 
 struct PetUpdate {
     std::optional<std::vector<SessionView>> sessions;
+    std::optional<Harnesses> harnesses;
     std::optional<bool> visible;
     bool toggleVisibility = false;
     std::optional<std::wstring> theme;
@@ -27,6 +28,7 @@ public:
     void Stop();
     PetUpdate TakeUpdate();
     void NewThread();
+    void Follow(Harnesses value);
     void Open(const std::string& id);
     void Report(bool visible, size_t count, bool sprite);
 

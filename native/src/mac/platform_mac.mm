@@ -511,6 +511,11 @@ void Platform::ActivateBB() {
     }
 }
 
+bool Platform::OpenCodex(const std::wstring& route) {
+    NSURL* url = [NSURL URLWithString:ToNSString(L"codex://" + route)];
+    return url != nil && [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
 bool Platform::OpenFolder(const std::wstring& path) {
     return [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:ToNSString(path) isDirectory:YES]];
 }

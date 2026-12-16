@@ -33,7 +33,10 @@ struct Strings {
     const wchar_t* sizeHuge;
     const wchar_t* menuShowActivity;
     const wchar_t* menuLookAtCursor;
+    const wchar_t* menuFollowHarness;
     const wchar_t* menuOpenBB;
+    const wchar_t* menuOpenCodex;
+    const wchar_t* codexUnavailable;
     const wchar_t* menuOpenPetsFolder;
     const wchar_t* menuPetsFolder;
     const wchar_t* menuLanguage;

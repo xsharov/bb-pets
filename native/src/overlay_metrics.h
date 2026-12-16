@@ -14,7 +14,6 @@ inline constexpr int kMaxPeeks = 2;
 inline constexpr int kMaxExpanded = 4;
 inline constexpr float kTrayGapAbove = 6.0f;
 inline constexpr float kTrayGapBelow = 12.0f;
-inline constexpr float kToolbarWidth = 80.0f;
 inline constexpr float kToolbarHeight = 36.0f;
 inline constexpr float kToolbarRadius = 10.0f;
 inline constexpr float kToolbarGap = 10.0f;

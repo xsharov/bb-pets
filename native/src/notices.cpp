@@ -34,18 +34,22 @@ int Priority(const Notice& notice) {
 
 }
 
-std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, const Settings& settings, const std::optional<Greeting>& greeting, int64_t nowMs) {
+std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, Harnesses harnesses, const Settings& settings, const std::optional<Greeting>& greeting, int64_t nowMs) {
     const Strings& text = Text();
     std::vector<Notice> notices;
     for (const SessionView& session : sessions) {
-        if (settings.muted.count(session.sessionId) != 0 || IsDismissed(settings, session.sessionId, session.resumeKey)) {
+        if (session.harness == Harness::Codex ? !harnesses.codex : !harnesses.bb) continue;
+        const auto key = session.Key();
+        if (settings.muted.count(key) != 0 || IsDismissed(settings, key, session.resumeKey)) {
             continue;
         }
         Notice notice;
-        notice.id = session.sessionId;
+        notice.id = key;
+        notice.threadId = session.sessionId;
+        notice.harness = session.harness;
         notice.turnKey = session.resumeKey;
         notice.status = session.status;
-        notice.title = session.title.empty() ? text.untitled : Widen(session.title);
+        notice.title = session.title.empty() ? Format(text.untitled, HarnessName(session.harness)) : Widen(session.title);
         notice.updatedAtMs = session.updatedAtMs;
         switch (session.status) {
         case SessionStatus::Running:

@@ -1,12 +1,15 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { watchCodex } from './codex.ts'
+import { bbOnly, selection, type Selection } from './harness.ts'
 import { watchThreads, type PetThread } from './threads.ts'
 
 export type Options = { theme: string, showTitles: boolean }
 export type Companion = {
   status(): string
   configure(options: Options): void
+  follow(value: Selection): void
   show(visible: boolean): void
   toggle(): void
 }
@@ -26,8 +29,14 @@ export async function connectOverlay(
   signal: AbortSignal,
   options: Options,
   attach: (pet: Companion) => void,
+  harnesses: Selection = bbOnly,
+  saveSelection?: (value: Selection) => Promise<Selection>,
+  startCodex = watchCodex,
 ) {
-  let threads: PetThread[] = []
+  let bbThreads: PetThread[] = []
+  let codexThreads: PetThread[] = []
+  let stopBB: (() => void) | undefined
+  let stopCodex: (() => void) | undefined
   let status = 'Starting'
   let blocked = false
   let pending = false
@@ -51,14 +60,43 @@ export async function connectOverlay(
       pending = true
       return
     }
+    const threads = [...bbThreads, ...codexThreads]
     const message = {
       theme: options.theme,
+      harnesses,
       visible: visibility,
       threads: options.showTitles ? threads : threads.map(row => ({ ...row, title: '' })),
     }
     visibility = undefined
     pending = false
     blocked = !child.stdin.write(JSON.stringify(message) + '\n')
+  }
+
+  function follow(value: Selection, reloadTitles = false) {
+    if (stopping) return
+    harnesses = value
+    if (!value.bb) {
+      stopBB?.()
+      stopBB = undefined
+      bbThreads = []
+    } else {
+      stopBB ??= watchThreads(bb, signal, next => {
+        bbThreads = next
+        flush()
+      })
+    }
+    if (!value.codex || reloadTitles) {
+      stopCodex?.()
+      stopCodex = undefined
+      codexThreads = []
+    }
+    if (value.codex) {
+      stopCodex ??= startCodex(options.showTitles, next => {
+        codexThreads = next
+        flush()
+      }, message => bb.log.warn(message))
+    }
+    flush()
   }
 
   child.on('error', err => { error = err })
@@ -72,9 +110,12 @@ export async function connectOverlay(
     if (stopping || line.length > 1024) return
     let message
     try { message = JSON.parse(line) } catch { return }
-    if (message?.newThread === true) {
+    if (message?.follow && saveSelection) {
+      const request = selection.safeParse(message.follow)
+      if (request.success) void saveSelection(request.data).catch(() => bb.log.warn('Could not save Follow Harness.'))
+    } else if (message?.newThread === true && harnesses.bb) {
       bb.realtime.publish('new-thread', null)
-    } else if (typeof message?.open === 'string' && threads.some(row => row.id === message.open)) {
+    } else if (typeof message?.open === 'string' && bbThreads.some(row => row.id === message.open)) {
       void bb.sdk.threads.open({ threadId: message.open, file: null })
         .then(({ delivered }) => {
           if (!delivered && !stopping) bb.log.warn('No BB client is connected to open the thread.')
@@ -86,7 +127,6 @@ export async function connectOverlay(
     }
   })
 
-  let unsubscribe: (() => void) | undefined
   signal.addEventListener('abort', stop, { once: true })
   try {
     if (signal.aborted) {
@@ -94,9 +134,11 @@ export async function connectOverlay(
     } else {
       attach({
         status: () => status,
+        follow,
         configure(next) {
+          const reloadTitles = options.showTitles !== next.showTitles
           options = next
-          flush()
+          follow(harnesses, reloadTitles)
         },
         show(visible) {
           visibility = visible
@@ -108,11 +150,7 @@ export async function connectOverlay(
           flush()
         },
       })
-      flush()
-      unsubscribe = watchThreads(bb, signal, next => {
-        threads = next
-        flush()
-      })
+      follow(harnesses)
     }
     const code = await closed
     if (signal.aborted) return
@@ -120,7 +158,8 @@ export async function connectOverlay(
     if (code !== 0) throw new Error('BB Pets exited unexpectedly (' + code + ')')
   } finally {
     signal.removeEventListener('abort', stop)
-    unsubscribe?.()
+    stopBB?.()
+    stopCodex?.()
     lines.close()
     if (child.exitCode === null && child.signalCode === null && !error) {
       stop()

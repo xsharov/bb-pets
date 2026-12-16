@@ -64,13 +64,26 @@ try {
   await expect(true, 1)
   send({ threads: [] })
   await expect(true, 0)
+  const id = '01980932-c845-7123-abcd-000000000001'
+  const both = { bb: true, codex: true }
+  const bb = { ...threads[0], id, harness: 'bb' }
+  const codex = { ...threads[1], id, harness: 'codex' }
+  const combined = [bb, codex, { ...codex, id: 'invalid' }, { ...bb, harness: 'unknown' }]
+  send({ harnesses: both, theme: 'dark', threads: combined })
+  await expect(true, 2)
+  send({ harnesses: { bb: false, codex: true }, theme: 'light', threads: combined })
+  await expect(true, 1)
+  send({ harnesses: { bb: true, codex: false }, threads: [codex] })
+  await expect(true, 0)
+  send({ harnesses: both, threads: [codex, { ...bb, id: 'muted' }] })
+  await expect(true, 1)
   pet.stdin.end()
   assert.deepEqual(await exit, [0, null])
   const saved = JSON.parse(readFileSync(settingsPath, 'utf8'))
   assert.equal(saved.pet, 'builtin:pip')
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
-  console.log('Native overlay passed: sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
+  console.log('Native overlay passed: both harnesses, sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
 } finally {
   clearTimeout(killTimer)
   if (pet.exitCode === null) pet.kill()

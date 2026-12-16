@@ -16,6 +16,8 @@ enum class NoticeKind : uint8_t { Session, Greeting };
 
 struct Notice {
     std::string id;
+    std::string threadId;
+    Harness harness = Harness::None;
     std::string turnKey;
     NoticeKind kind = NoticeKind::Session;
     SessionStatus status = SessionStatus::Idle;
@@ -33,7 +35,7 @@ struct Greeting {
     int64_t startedAtMs = 0;
 };
 
-std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, const Settings& settings, const std::optional<Greeting>& greeting, int64_t nowMs);
+std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, Harnesses harnesses, const Settings& settings, const std::optional<Greeting>& greeting, int64_t nowMs);
 PetAnim MascotAnimFor(const std::vector<Notice>& notices);
 int64_t NextExpiryMs(const std::vector<Notice>& notices);
 

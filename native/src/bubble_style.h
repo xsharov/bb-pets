@@ -2,12 +2,14 @@
 
 #include "geometry.h"
 #include "overlay_metrics.h"
+#include "session_model.h"
 
 namespace cp::bubble {
 
 inline constexpr float kTitleSize = 13.0f;
 inline constexpr float kSubtitleSize = 12.0f;
 inline constexpr float kBadgeTextSize = 10.0f;
+inline constexpr float kBrandTextSize = 12.0f;
 inline constexpr float kLineHeight = 16.0f;
 inline constexpr float kLineGap = 2.0f;
 inline constexpr float kPaddingX = 12.0f;
@@ -39,6 +41,10 @@ struct Palette {
     Color red;
     Color blue;
     Color hoverOverlay;
+    Color bb;
+    Color codex;
+
+    Color Brand(Harness source) const { return source == Harness::Codex ? codex : bb; }
 
     static constexpr Palette For(bool dark) {
         auto rgb = [](uint32_t value, float alpha = 1.0f) {
@@ -46,10 +52,10 @@ struct Palette {
         };
         if (dark) {
             return {rgb(0x151515), rgb(0x313131), rgb(0x000000), rgb(0xC1C1C1), rgb(0x989898), rgb(0xE2E2E2),
-                    rgb(0x4BC680), rgb(0xFC8C45), rgb(0xE06062), rgb(0x79A9DB), rgb(0xC1C1C1, 0.10f)};
+                    rgb(0x4BC680), rgb(0xFC8C45), rgb(0xE06062), rgb(0x79A9DB), rgb(0xC1C1C1, 0.10f), rgb(0x93BAFF), rgb(0x71D8C0)};
         }
         return {rgb(0xFFFFFF), rgb(0xDFDFDF), rgb(0x333333), rgb(0x333333), rgb(0x636363), rgb(0x252525),
-                rgb(0x008246), rgb(0xB0540E), rgb(0xA5000F), rgb(0x4075AA), rgb(0x333333, 0.059f)};
+                rgb(0x008246), rgb(0xB0540E), rgb(0xA5000F), rgb(0x4075AA), rgb(0x333333, 0.059f), rgb(0x315CA5), rgb(0x076C5D)};
     }
 };
 

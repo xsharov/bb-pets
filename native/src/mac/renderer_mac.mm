@@ -134,10 +134,31 @@ struct ToolbarLayers {
     CALayer* content = nil;
     CALayer* label = nil;
     int version = -1;
+    Harnesses harnesses;
     ToolbarButton hovered = ToolbarButton::None;
     ToolbarIcon activity = ToolbarIcon::Down;
     std::wstring badge;
 };
+
+void DrawWordmark(CGContextRef context, Harness source, PointF center, Color color) {
+    NSString* text = source == Harness::Codex ? @"Codex" : @"BB";
+    NSDictionary* attributes = @{
+        (__bridge NSString*)kCTFontAttributeName : [NSFont systemFontOfSize:kBrandTextSize weight:NSFontWeightBold],
+        (__bridge NSString*)kCTForegroundColorFromContextAttributeName : @YES,
+    };
+    NSAttributedString* string = [[NSAttributedString alloc] initWithString:text attributes:attributes];
+    CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)string);
+    const double width = CTLineGetTypographicBounds(line, nullptr, nullptr, nullptr);
+    CGContextSaveGState(context);
+    CGContextTranslateCTM(context, center.x, center.y);
+    CGContextScaleCTM(context, 1, -1);
+    CGContextSetTextMatrix(context, CGAffineTransformIdentity);
+    CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a);
+    CGContextSetTextPosition(context, -width * 0.5, kLineHeight * -0.3);
+    CTLineDraw(line, context);
+    CGContextRestoreGState(context);
+    CFRelease(line);
+}
 
 void DrawToolbarIcon(CGContextRef context, ToolbarIcon icon, PointF center) {
     auto move = [&](float x, float y) { CGContextMoveToPoint(context, center.x + x, center.y + y); };
@@ -701,14 +722,15 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     }
     Place(layers.container, ToCG(bar.rect));
     [scene.order addObject:layers.container];
-    const CGRect bounds = CGRectMake(0, 0, metrics::kToolbarWidth, metrics::kToolbarHeight);
-    if (layers.version != scene.version) {
+    const CGRect bounds = CGRectMake(0, 0, toolbar::Width(bar.harnesses), metrics::kToolbarHeight);
+    if (layers.version != scene.version || layers.harnesses != bar.harnesses) {
         scene.ConfigureMaterial(layers.material, bounds, metrics::kToolbarRadius, false);
         Place(layers.content, bounds);
     } else if (layers.hovered == bar.hovered && layers.activity == bar.activity && layers.badge == bar.badge) {
         return;
     }
     layers.version = scene.version;
+    layers.harnesses = bar.harnesses;
     layers.hovered = bar.hovered;
     layers.activity = bar.activity;
     layers.badge = bar.badge;
@@ -717,7 +739,8 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     const bool highlight = bar.hovered != ToolbarButton::None;
     const bool hasBadge = !bar.badge.empty();
     const ToolbarIcon activity = bar.activity;
-    const std::wstring key = L"toolbar" + std::to_wstring(static_cast<int>(bar.hovered)) + std::to_wstring(static_cast<int>(activity)) + std::to_wstring(bar.badge.size());
+    const std::wstring key = L"toolbar" + std::to_wstring(static_cast<int>(bounds.size.width)) + L"-" +
+                             std::to_wstring(static_cast<int>(bar.hovered)) + std::to_wstring(static_cast<int>(activity)) + std::to_wstring(bar.badge.size());
     layers.content.contents = scene.Drawing(key, bounds.size, ^(CGContextRef context) {
         auto fill = [&](const Color& color) { CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a); };
         if (highlight) {
@@ -727,13 +750,20 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
             CGContextFillPath(context);
             CGPathRelease(path);
         }
-        fill(palette.border);
-        CGContextFillRect(context, ToCG(parts.divider));
-        CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
         CGContextSetLineWidth(context, toolbar::kStroke);
         CGContextSetLineCap(context, kCGLineCapRound);
         CGContextSetLineJoin(context, kCGLineJoinRound);
-        DrawToolbarIcon(context, ToolbarIcon::NewThread, parts.compose);
+        for (const auto& button : parts.compose) {
+            if (button.harness == Harness::None) continue;
+            fill(palette.border);
+            CGContextFillRect(context, ToCG(button.divider));
+            const Color color = palette.Brand(button.harness);
+            CGContextSetRGBStrokeColor(context, color.r, color.g, color.b, color.a);
+            DrawToolbarIcon(context, ToolbarIcon::NewThread, button.pencil);
+            const auto& label = button.label;
+            DrawWordmark(context, button.harness, {(label.left + label.right) * 0.5f, button.pencil.y}, color);
+        }
+        CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
         DrawToolbarIcon(context, activity, parts.activity);
         if (hasBadge) {
             CGPathRef path = CGPathCreateWithRoundedRect(ToCG(parts.badge), toolbar::kBadgeRadius, toolbar::kBadgeRadius, nullptr);

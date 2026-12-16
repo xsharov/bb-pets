@@ -31,6 +31,13 @@ std::vector<SessionView> DecodeThreads(const Json& threads) {
         SessionView view;
         view.status = Status(item["status"].str());
         view.sessionId = item["id"].str();
+        const auto& harness = item["harness"].str();
+        if (harness == "codex") {
+            if (view.sessionId.size() != 36 || view.sessionId.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos) continue;
+            view.harness = Harness::Codex;
+        } else if (!harness.empty() && harness != "bb") {
+            continue;
+        }
         view.turnKey = item["turnKey"].str();
         view.resumeKey = item["resumeKey"].isString() ? item["resumeKey"].str() : view.turnKey;
         if (view.status == SessionStatus::Idle || view.sessionId.empty() || view.turnKey.empty()) {
@@ -135,6 +142,11 @@ void SessionMonitor::Receive(std::string_view line) {
     {
         std::lock_guard lock(mutex_);
         if (message["threads"].isArray()) pending_.sessions = DecodeThreads(message["threads"]);
+        const auto& sources = message["harnesses"];
+        if (sources["bb"].isBool() && sources["codex"].isBool()) {
+            const Harnesses value{sources["bb"].boolean(), sources["codex"].boolean()};
+            if (value.bb || value.codex) pending_.harnesses = value;
+        }
         const auto& visible = message["visible"];
         if (visible.isBool()) {
             pending_.visible = visible.boolean();
@@ -156,6 +168,15 @@ PetUpdate SessionMonitor::TakeUpdate() {
 void SessionMonitor::NewThread() {
     Json message = Json::MakeObject();
     message.set("newThread", Json::MakeBool(true));
+    Send(message);
+}
+
+void SessionMonitor::Follow(Harnesses value) {
+    Json sources = Json::MakeObject();
+    sources.set("bb", Json::MakeBool(value.bb));
+    sources.set("codex", Json::MakeBool(value.codex));
+    Json message = Json::MakeObject();
+    message.set("follow", std::move(sources));
     Send(message);
 }
 

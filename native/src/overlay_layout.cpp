@@ -107,9 +107,12 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float nearEdge = trayAbove ? mascotY - kTrayGapAbove * scale : petBottom + kTrayGapBelow * scale;
     const float trayTop = trayAbove ? nearEdge - trayHeight : nearEdge;
 
-    float left = mascotX;
+    const float barWidth = toolbar::Width(harnesses_) * scale;
+    const float minBarX = static_cast<float>(work.left);
+    const float barX = std::clamp(mascotX + (mascotW - barWidth) * 0.5f, minBarX, std::max(minBarX, work.right - barWidth));
+    float left = std::min(mascotX, barX);
     float top = mascotY;
-    float right = mascotX + mascotW;
+    float right = std::max(mascotX + mascotW, barX + barWidth);
     float bottom = petBottom;
     if (capacity > 0) {
         const float slackX = kLagSlackX * scale;
@@ -129,9 +132,9 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float originY = static_cast<float>(layout.window.top);
     layout.mascot = RectF{(mascotX - originX) / scale, (mascotY - originY) / scale, (mascotX - originX) / scale + mascotWidth_,
                           (mascotY - originY) / scale + mascotHeight};
-    const float toolbarLeft = layout.mascot.left + (mascotWidth_ - kToolbarWidth) * 0.5f;
+    const float toolbarLeft = (barX - originX) / scale;
     const float toolbarTop = layout.mascot.bottom + kToolbarGap;
-    layout.toolbar = {toolbarLeft, toolbarTop, toolbarLeft + kToolbarWidth, toolbarTop + kToolbarHeight};
+    layout.toolbar = {toolbarLeft, toolbarTop, toolbarLeft + barWidth / scale, toolbarTop + kToolbarHeight};
     layout.trayLeft = (trayX - originX) / scale;
     layout.trayWidth = trayWidth / scale;
     layout.trayNearEdge = (nearEdge - originY) / scale;
@@ -178,7 +181,8 @@ Overlay::LayoutChange Overlay::Relayout() {
     const bool resized = layout_.window.right - layout_.window.left != next.window.right - next.window.left ||
                          layout_.window.bottom - layout_.window.top != next.window.bottom - next.window.top;
     const bool moved = layout_.window.left != next.window.left || layout_.window.top != next.window.top;
-    const bool reshaped = resized || !SameRect(layout_.mascot, next.mascot) || !Near(layout_.trayLeft, next.trayLeft) || !Near(layout_.trayNearEdge, next.trayNearEdge);
+    const bool reshaped = resized || !SameRect(layout_.mascot, next.mascot) || !SameRect(layout_.toolbar, next.toolbar) ||
+                          !Near(layout_.trayLeft, next.trayLeft) || !Near(layout_.trayNearEdge, next.trayNearEdge);
     const PointF lagBefore = lag_;
     layout_ = next;
     UpdatePillTargets();

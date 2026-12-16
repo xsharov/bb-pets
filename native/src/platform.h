@@ -66,6 +66,7 @@ public:
     uint32_t ShowMenu(const std::vector<MenuItem>& items, PointI screen);
     void Alert(const std::wstring& text, const std::wstring& title, AlertKind kind);
     void ActivateBB();
+    bool OpenCodex(const std::wstring& route);
     bool OpenFolder(const std::wstring& path);
 
 private:
