@@ -80,9 +80,7 @@ Blue means work in progress, orange means input or a host connection is needed, 
 
 ## Pets and settings
 
-Both editions read the selected pet and size from Codex on first launch when available. The plugin looks for local pets in `~/.bb/pets`, `~/.codex/pets` and `~/.claude/pets` in that order. Change the source in **Pets folder**. Pip is available in every folder. A custom pet is a directory containing `pet.json` and a PNG or WebP spritesheet. Both 8×9 and 8×11 sheets are supported. The last two rows of a v2 sheet let the pet look toward the pointer.
-
-The experimental [v2-plus format](docs/v2-plus.md) uses a 24×11 sheet (4608×2288 px). All nine animations play 24 frames in 3 seconds by default (8 fps), including idle. The last two rows hold 48 gaze directions. Add `"spriteVersion": "v2-plus"` to `pet.json` to validate the grid when loading. BB Pets also recognizes the grid by its dimensions.
+Both editions read the selected pet and size from Codex on first launch when available. In normal mode, the **Pet** menu lists v1 (8×9), v2 (8×11) and the bundled Pip. The two extra v2 rows provide 16 cursor directions. Each custom pet lives in a separate folder with `pet.json` and a PNG or WebP sheet.
 
 **Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
 
@@ -95,6 +93,43 @@ bb plugin enable desktop-pets
 ```
 
 Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP installation, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove desktop-pets`. The extracted folder remains on disk.
+
+## Experimental v2-plus mode
+
+**Off by default** in both BB Pets and standalone Codex Pets. The switch is available in builds from this source tree. The 0.7.0 downloads above predate it. If the menu item is missing, see [Build and test](#build-and-test).
+
+1. Right-click the pet and choose **Open pets folder**. Create a subfolder such as `pixel` and put `pet.json` and `spritesheet.webp` directly inside it. For PNG, change the file name in the manifest too.
+2. Right-click the pet and check **v2-plus (experimental)**. The change takes effect immediately. Open **Pet** to choose another compatible pet. Enable **Follow the cursor** to use the 48 gaze poses.
+3. Uncheck the same item to return to v1/v2 and Pip. Each mode remembers its last pet across restarts. The two editions store their preferences separately.
+
+BB Pets automatically uses the first folder with compatible pets in `~/.bb/pets`, `~/.codex/pets`, then `~/.claude/pets`. **Pets folder** pins a source. The counts reflect the active mode and exclude bundled pets. Standalone Codex Pets uses only `CODEX_HOME/pets` (normally `~/.codex/pets`) and its bundled pets.
+
+### Example pet.json
+
+```json
+{
+  "id": "pixel",
+  "displayName": "Pixel",
+  "spriteVersion": "v2-plus",
+  "spritesheetPath": "spritesheet.webp",
+  "animationDurationMs": 3000
+}
+```
+
+### Sheet requirements
+
+Use one transparent **24×11** sheet, normally **4608×2288 px** with **192×208 px** cells. Scaled sheets must have whole cells with a 12∶13 aspect ratio. Leave no gaps or outer padding. Fill every cell, starting at the upper left. Both row and column numbers start at zero.
+
+| Rows | Contents, left to right |
+| --- | --- |
+| 0–2 | `idle`, `running-right`, `running-left`, one animation per row |
+| 3–5 | `waving`, `jumping`, `failed` |
+| 6–8 | `waiting`, `running`, `review` |
+| 9–10 | `look-00` through `look-23`, then `look-24` through `look-47` |
+
+Each animation uses **24 frames in 3 seconds** (8 fps, 125 ms per frame). `animationDurationMs` sets the duration of all nine rows together, from 400 to 10000 ms. It defaults to 3000. Each action plays once, then idle loops at the same rate. Gaze uses one still per direction, clockwise from up in 7.5° steps. Right is `look-12`, down is `look-24`, left is `look-36`. See the [complete angle table and offline preview](docs/v2-plus.md).
+
+**If the list is empty**, check the selected folder, file name, image dimensions and WebP support. The app detects compatible sheets by size even without the version field. Marking an 8-column sheet as v2-plus cannot convert it. A matching `spritesheet.png` can serve as a fallback. Reopen the menu after adding files. With no compatible pet, the switch stays off. If the last compatible pet disappears between launches, the app returns to normal mode.
 
 ## How it works
 
