@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
+import { png } from '../tools/png.mjs'
 
 const exe = process.platform === 'win32' ? 'bb-pets.exe' : 'BBPets.app/Contents/MacOS/BBPets'
 const home = mkdtempSync(join(tmpdir(), 'bb-pets-test-'))
@@ -88,3 +89,22 @@ try {
   clearTimeout(killTimer)
   if (pet.exitCode === null) pet.kill()
 }
+
+const plus = join(home, 'pets', 'plus')
+mkdirSync(plus, { recursive: true })
+writeFileSync(settingsPath, JSON.stringify({ pet: 'bb:plus', petsFolder: 'bb', greetedPets: ['bb:plus'], hotkey: '' }))
+writeFileSync(join(plus, 'pet.json'), JSON.stringify({ spriteVersion: 'v2-plus', spritesheetPath: 'legacy.png' }))
+copyFileSync('assets/pets/pip/spritesheet.png', join(plus, 'legacy.png'))
+writeFileSync(join(plus, 'spritesheet.png'), png(4608, 2288, (x, y) => {
+  const u = x % 192, v = y % 208
+  return u >= 48 && u < 144 && v >= 52 && v < 156 ? '2e94ef' : null
+}))
+const log = join(home, 'overlay.log')
+const output = execFileSync(resolve('bin', exe), ['--plugin'], {
+  env: { ...process.env, BB_PETS_BUILTINS: resolve('assets/pets'), BB_PETS_SETTINGS_DIR: home, BB_DATA_DIR: home, BB_PETS_LOG: log },
+  input: '', encoding: 'utf8', timeout: 10000,
+})
+const states = output.trim().split('\n').map(line => JSON.parse(line))
+assert.ok(states.some(state => state.visible && state.sprite))
+assert.ok(readFileSync(log, 'utf8').includes('pet bb:plus rows=11 columns=24 bounds=0.250000,0.250000,0.750000,0.750000'))
+console.log('Native overlay passed: v2-plus rejects a mislabeled v2 sheet and loads the 4608 × 2288 PNG fallback.')
