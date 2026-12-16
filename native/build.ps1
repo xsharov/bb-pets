@@ -1,12 +1,20 @@
 param(
     [ValidateSet("Release", "Debug", "RelWithDebInfo")]
     [string]$Configuration = "Release",
-    [string]$Version = ""
+    [string]$Version = "",
+    [switch]$Standalone
 )
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $buildDir = Join-Path $root "build\win-x64\$($Configuration.ToLower())"
+$standaloneFlag = "OFF"
+$executable = "bb-pets.exe"
+if ($Standalone) {
+    $standaloneFlag = "ON"
+    $buildDir = Join-Path $buildDir "codex"
+    $executable = "Codex Pets.exe"
+}
 if ($Version -and $Version -notmatch '^\d+\.\d+\.\d+$') {
     throw "Version must look like 1.2.3, got '$Version'."
 }
@@ -21,7 +29,7 @@ if (-not $installation) {
 }
 $vcvars = Join-Path $installation "VC\Auxiliary\Build\vcvars64.bat"
 
-$configure = "cmake -S `"$root`" -B `"$buildDir`" -G Ninja -DCMAKE_BUILD_TYPE=$Configuration -DBB_PETS_VERSION=$Version"
+$configure = "cmake -S `"$root`" -B `"$buildDir`" -G Ninja -DCMAKE_BUILD_TYPE=$Configuration -DBB_PETS_VERSION=$Version -DBB_PETS_STANDALONE=$standaloneFlag"
 $build = "cmake --build `"$buildDir`""
 $previousPreference = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
@@ -30,4 +38,4 @@ $ErrorActionPreference = $previousPreference
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed with exit code $LASTEXITCODE"
 }
-Write-Host "Built $(Join-Path $buildDir 'bb-pets.exe')"
+Write-Host "Built $(Join-Path $buildDir $executable)"

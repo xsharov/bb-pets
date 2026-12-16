@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "edition.h"
 #include "json.h"
 #include "util.h"
 
@@ -34,6 +35,7 @@ Settings LoadSettings() {
         settings.petsFolder = Widen(root["petsFolder"].str());
     }
     settings.mascotWidth = static_cast<int>(root["mascotWidth"].integer(settings.mascotWidth));
+    if constexpr (kStandalone) settings.showTitles = root["showTitles"].boolean(true);
     settings.showActivity = root["showActivity"].boolean(settings.showActivity);
     settings.lookAtCursor = root["lookAtCursor"].boolean(settings.lookAtCursor);
     if (root["language"].isString()) {
@@ -72,6 +74,7 @@ bool SaveSettings(const Settings& settings) {
     root.set("pet", Json::MakeString(Narrow(settings.petKey)));
     root.set("petsFolder", Json::MakeString(Narrow(settings.petsFolder)));
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
+    if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));
     root.set("showActivity", Json::MakeBool(settings.showActivity));
     root.set("lookAtCursor", Json::MakeBool(settings.lookAtCursor));
     root.set("language", Json::MakeString(Narrow(settings.language)));

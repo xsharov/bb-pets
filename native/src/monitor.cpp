@@ -1,6 +1,8 @@
 #include "monitor.h"
 
+#include "edition.h"
 #include "json.h"
+#include "log.h"
 #include "util.h"
 
 #include <utility>
@@ -51,15 +53,15 @@ std::vector<SessionView> DecodeThreads(const Json& threads) {
     return result;
 }
 
-void Send(const Json& message) {
+void Send(const SessionChannel& channel, const Json& message) {
     const std::string line = SerializeJson(message, false) + '\n';
 #if defined(_WIN32)
     DWORD written = 0;
-    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+    WriteFile(channel.output, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
 #else
     size_t sent = 0;
     while (sent < line.size()) {
-        const auto written = write(STDOUT_FILENO, line.data() + sent, line.size() - sent);
+        const auto written = write(channel.output, line.data() + sent, line.size() - sent);
         if (written < 0 && errno == EINTR) continue;
         if (written <= 0) break;
         sent += static_cast<size_t>(written);
@@ -74,6 +76,9 @@ SessionMonitor::~SessionMonitor() {
 }
 
 bool SessionMonitor::Start(std::function<void()> changed) {
+    if constexpr (kStandalone) {
+        if (!channel_.StartCodex()) return false;
+    }
 #if defined(__APPLE__)
     if (pipe(wake_) != 0) return false;
 #endif
@@ -105,13 +110,13 @@ void SessionMonitor::Read() {
     while (!stopping_) {
 #if defined(_WIN32)
         DWORD n = 0;
-        if (!ReadFile(GetStdHandle(STD_INPUT_HANDLE), chunk, sizeof(chunk), &n, nullptr) || n == 0) break;
+        if (!ReadFile(channel_.input, chunk, sizeof(chunk), &n, nullptr) || n == 0) break;
 #else
-        pollfd fds[] = {{STDIN_FILENO, POLLIN, 0}, {wake_[0], POLLIN, 0}};
+        pollfd fds[] = {{channel_.input, POLLIN, 0}, {wake_[0], POLLIN, 0}};
         const int ready = poll(fds, 2, -1);
         if (ready < 0 && errno == EINTR) continue;
         if (ready <= 0 || fds[1].revents) break;
-        const auto n = read(STDIN_FILENO, chunk, sizeof(chunk));
+        const auto n = read(channel_.input, chunk, sizeof(chunk));
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) break;
 #endif
@@ -165,10 +170,16 @@ PetUpdate SessionMonitor::TakeUpdate() {
     return std::exchange(pending_, {});
 }
 
+void SessionMonitor::ShowTitles(bool show) {
+    Json message = Json::MakeObject();
+    message.set("showTitles", Json::MakeBool(show));
+    Send(channel_, message);
+}
+
 void SessionMonitor::NewThread() {
     Json message = Json::MakeObject();
     message.set("newThread", Json::MakeBool(true));
-    Send(message);
+    Send(channel_, message);
 }
 
 void SessionMonitor::Follow(Harnesses value) {
@@ -177,21 +188,25 @@ void SessionMonitor::Follow(Harnesses value) {
     sources.set("codex", Json::MakeBool(value.codex));
     Json message = Json::MakeObject();
     message.set("follow", std::move(sources));
-    Send(message);
+    Send(channel_, message);
 }
 
 void SessionMonitor::Open(const std::string& id) {
     Json message = Json::MakeObject();
     message.set("open", Json::MakeString(id));
-    Send(message);
+    Send(channel_, message);
 }
 
 void SessionMonitor::Report(bool visible, size_t count, bool sprite) {
+    if constexpr (kStandalone) {
+        if (LogEnabled()) LogLine("codex notices=" + std::to_string(count) + " sprite=" + (sprite ? "yes" : "no"));
+        return;
+    }
     Json message = Json::MakeObject();
     message.set("visible", Json::MakeBool(visible));
     message.set("notices", Json::MakeInteger(static_cast<int64_t>(count)));
     message.set("sprite", Json::MakeBool(sprite));
-    Send(message);
+    Send(channel_, message);
 }
 
 }

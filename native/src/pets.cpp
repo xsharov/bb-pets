@@ -1,5 +1,7 @@
 #include "pets.h"
 
+#include "channel.h"
+#include "edition.h"
 #include "json.h"
 #include "util.h"
 
@@ -134,7 +136,7 @@ std::wstring PetFolder(PetSource source) {
         return JoinPath(custom.empty() ? JoinPath(HomeDirectory(), L".claude") : custom, L"pets");
     }
     case PetSource::Builtin:
-        return GetEnv(L"BB_PETS_BUILTINS");
+        return kStandalone ? JoinPath(CodexResources(), L"pets") : GetEnv(L"BB_PETS_BUILTINS");
     default:
         return JoinPath(BBConfigDirectory(), L"pets");
     }

@@ -20,12 +20,12 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "bb-pets"
-            VALUE "FileDescription", "BB Pets"
+            VALUE "FileDescription", PETS_NAME
             VALUE "FileVersion", CP_VERSION_TEXT
-            VALUE "InternalName", "bb-pets"
+            VALUE "InternalName", PETS_EXECUTABLE
             VALUE "LegalCopyright", "MIT License"
-            VALUE "OriginalFilename", "bb-pets.exe"
-            VALUE "ProductName", "BB Pets"
+            VALUE "OriginalFilename", PETS_FILENAME
+            VALUE "ProductName", PETS_NAME
             VALUE "ProductVersion", CP_VERSION_TEXT
         END
     END

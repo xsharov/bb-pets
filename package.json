@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-desktop-pets",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "type": "module",
   "license": "MIT",
   "keywords": ["bb-plugin", "pets", "desktop", "notifications", "threads", "windows", "macos", "codex", "claude"],
@@ -35,9 +35,11 @@
     "build": "node tools/build.mjs",
     "package": "node tools/build.mjs --package",
     "package:v2-plus": "node tools/build.mjs --package --v2-plus",
+    "package:codex": "node tools/package-codex.mjs",
     "release:tag": "node tools/tag-release.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:overlay": "node tests/overlay.mjs",
+    "test:codex": "node --experimental-strip-types --test tests/standalone.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

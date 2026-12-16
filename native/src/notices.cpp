@@ -49,7 +49,7 @@ std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, Harne
         notice.harness = session.harness;
         notice.turnKey = session.resumeKey;
         notice.status = session.status;
-        notice.title = session.title.empty() ? Format(text.untitled, HarnessName(session.harness)) : Widen(session.title);
+        notice.title = !settings.showTitles || session.title.empty() ? Format(text.untitled, HarnessName(session.harness)) : Widen(session.title);
         notice.updatedAtMs = session.updatedAtMs;
         switch (session.status) {
         case SessionStatus::Running:

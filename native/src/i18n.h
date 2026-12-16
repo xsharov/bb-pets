@@ -47,7 +47,12 @@ struct Strings {
     const wchar_t* menuMute;
     const wchar_t* menuUnmuteAll;
     const wchar_t* trayShow;
-    const wchar_t* trayTip;
+    const wchar_t* menuShowTitles;
+    const wchar_t* menuTheme;
+    const wchar_t* menuSystem;
+    const wchar_t* menuLight;
+    const wchar_t* menuDark;
+    const wchar_t* serviceFailed;
     const wchar_t* codecMissing;
     const wchar_t* spriteFailed;
 };

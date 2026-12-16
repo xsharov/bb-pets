@@ -11,6 +11,7 @@ enum class Harness : uint8_t { None, BB, Codex };
 struct Harnesses {
     bool bb = true;
     bool codex = false;
+    constexpr bool Multiple() const { return bb && codex; }
     bool operator==(const Harnesses&) const = default;
 };
 

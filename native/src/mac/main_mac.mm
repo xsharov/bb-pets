@@ -1,4 +1,5 @@
 #include "app.h"
+#include "edition.h"
 
 #import <AppKit/AppKit.h>
 
@@ -7,7 +8,7 @@
 
 int main(int argc, char* argv[]) {
     @autoreleasepool {
-        if (argc != 2 || std::string_view(argv[1]) != "--plugin") {
+        if (cp::kStandalone ? argc != 1 : (argc != 2 || std::string_view(argv[1]) != "--plugin")) {
             return 2;
         }
         std::signal(SIGPIPE, SIG_IGN);

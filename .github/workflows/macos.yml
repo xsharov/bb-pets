@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,10 @@ jobs:
       - run: npm test
       - name: Restore minimized windows for app and thread links
         run: bash tests/mac-activation.sh
+      - name: Package and test standalone Codex Pets before installing BB
+        run: |
+          npm run package:codex
+          npm run test:codex
       - name: Install BB CLI
         run: |
           npm install --prefix "$RUNNER_TEMP/cli" --no-fund --no-audit bb-app@0.52.0
@@ -33,7 +37,7 @@ jobs:
       - run: ctest --test-dir native/build/release --output-on-failure
       - name: Test the packaged companion
         run: |
-          unzip -q release/*-macos-universal.zip -d "$RUNNER_TEMP/BB Pets"
+          unzip -q release/bb-pets-*-macos-universal.zip -d "$RUNNER_TEMP/BB Pets"
           cd "$RUNNER_TEMP/BB Pets"
           app=bin/BBPets.app
           codesign --verify --strict --all-architectures "$app"
