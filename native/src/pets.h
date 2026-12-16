@@ -10,6 +10,7 @@
 namespace cp {
 
 class Renderer;
+struct Settings;
 
 struct PetInfo {
     std::wstring key;
@@ -30,6 +31,17 @@ struct PetCatalog {
     PetSource source = PetSource::BB;
     std::vector<PetInfo> pets;
     std::array<size_t, 3> counts = {};
+
+    template <class Load>
+    const PetInfo* FirstAvailable(const std::wstring& key, Load load) const {
+        for (const PetInfo& pet : pets) {
+            if (pet.key == key && load(pet)) return &pet;
+        }
+        for (const PetInfo& pet : pets) {
+            if (pet.key != key && load(pet)) return &pet;
+        }
+        return nullptr;
+    }
 };
 
 struct CodexPetPreference {
@@ -39,8 +51,7 @@ struct CodexPetPreference {
 
 std::wstring PetFolder(PetSource source);
 const wchar_t* PetSourceKey(PetSource source);
-PetCatalog DiscoverPets(const Renderer& graphics, const std::wstring& folder, bool v2Plus, bool countFolders = false);
-std::wstring PetFolderName(const std::wstring& key);
+PetCatalog DiscoverPets(const Renderer& graphics, const Settings& settings, bool countFolders = false);
 const PetInfo* FindPet(const std::vector<PetInfo>& pets, const std::wstring& key);
 CodexPetPreference ReadCodexPetPreference();
 

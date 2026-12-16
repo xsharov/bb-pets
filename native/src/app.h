@@ -36,8 +36,8 @@ private:
     void ApplyLanguage();
     void ApplyTheme();
     void RegisterToggleHotkey();
-    void ChangePetMode();
-    void SelectPet(const std::wstring& key, bool persist);
+    void RefreshPets(bool openingMenu = false);
+    void SelectPet(const std::wstring& key, bool reportError = false);
     void RebuildNotices();
     void ScheduleSave();
     void SaveNow();

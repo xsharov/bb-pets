@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "pets.h"
 #include "settings.h"
 
 #include <array>
@@ -126,15 +127,38 @@ void TestSwitching() {
 void TestModeSelection() {
     Settings settings;
     Check(!settings.v2Plus);
-    settings.petKey = L"builtin:pip";
+    settings.petKey = L"codex:regular";
+    settings.petsFolder = L"codex";
+    PetCatalog catalog;
+    for (const auto* key : {L"builtin:ardelia", L"bb:second", L"bb:third"}) {
+        catalog.pets.emplace_back().key = key;
+    }
+    const auto select = [&] {
+        const auto* pet = catalog.FirstAvailable(settings.petKey, [](const PetInfo&) { return true; });
+        return pet ? pet->key : std::wstring();
+    };
     settings.ToggleV2Plus();
-    Check(settings.v2Plus && settings.petKey.empty());
-    settings.petKey = L"bb:plus";
+    Check(settings.v2Plus && settings.petsFolder == L"auto");
+    Check(select() == L"builtin:ardelia");
+    settings.petKey = L"bb:second";
+    settings.petsFolder = L"bb";
     settings.ToggleV2Plus();
-    Check(!settings.v2Plus && settings.petKey == L"builtin:pip");
-    settings.petKey = L"codex:small";
+    Check(!settings.v2Plus && settings.petKey == L"codex:regular" && settings.petsFolder == L"codex");
     settings.ToggleV2Plus();
-    Check(settings.v2Plus && settings.petKey == L"bb:plus" && settings.otherModePetKey == L"codex:small");
+    Check(settings.v2Plus && settings.petsFolder == L"bb" && select() == L"bb:second");
+    std::vector<std::wstring> attempts;
+    const auto* next = catalog.FirstAvailable(settings.petKey, [&](const PetInfo& pet) {
+        attempts.push_back(pet.key);
+        return pet.key == L"bb:third";
+    });
+    Check(next && next->key == L"bb:third");
+    Check(attempts == std::vector<std::wstring>{L"bb:second", L"builtin:ardelia", L"bb:third"});
+    catalog.pets.erase(catalog.pets.begin() + 1);
+    Check(select() == L"builtin:ardelia");
+    catalog.pets.clear();
+    Check(select().empty() && settings.v2Plus);
+    settings.ToggleV2Plus();
+    Check(settings.petKey == L"codex:regular");
 }
 
 }

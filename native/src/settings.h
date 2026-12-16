@@ -20,6 +20,7 @@ struct Settings {
     std::wstring otherModePetKey;
     bool v2Plus = false;
     std::wstring petsFolder = L"auto";
+    std::wstring otherModePetsFolder = L"auto";
     int mascotWidth = 112;
     bool showActivity = true;
     bool showTitles = true;
@@ -37,6 +38,7 @@ struct Settings {
     void ToggleV2Plus() {
         v2Plus = !v2Plus;
         petKey.swap(otherModePetKey);
+        petsFolder.swap(otherModePetsFolder);
     }
 };
 

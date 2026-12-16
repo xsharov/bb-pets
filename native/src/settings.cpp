@@ -36,6 +36,9 @@ Settings LoadSettings() {
     if (root["petsFolder"].isString()) {
         settings.petsFolder = Widen(root["petsFolder"].str());
     }
+    if (root["otherModePetsFolder"].isString()) {
+        settings.otherModePetsFolder = Widen(root["otherModePetsFolder"].str());
+    }
     settings.mascotWidth = static_cast<int>(root["mascotWidth"].integer(settings.mascotWidth));
     if constexpr (kStandalone) settings.showTitles = root["showTitles"].boolean(true);
     settings.showActivity = root["showActivity"].boolean(settings.showActivity);
@@ -77,6 +80,7 @@ bool SaveSettings(const Settings& settings) {
     root.set("otherModePet", Json::MakeString(Narrow(settings.otherModePetKey)));
     root.set("v2Plus", Json::MakeBool(settings.v2Plus));
     root.set("petsFolder", Json::MakeString(Narrow(settings.petsFolder)));
+    root.set("otherModePetsFolder", Json::MakeString(Narrow(settings.otherModePetsFolder)));
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
     if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));
     root.set("showActivity", Json::MakeBool(settings.showActivity));

@@ -4,6 +4,7 @@
 #include "edition.h"
 #include "json.h"
 #include "renderer.h"
+#include "settings.h"
 #include "util.h"
 
 #include <algorithm>
@@ -177,27 +178,25 @@ std::vector<PetInfo> ReadFolder(const Renderer& graphics, PetSource source, bool
 
 }
 
-PetCatalog DiscoverPets(const Renderer& graphics, const std::wstring& folder, bool v2Plus, bool countFolders) {
+PetCatalog DiscoverPets(const Renderer& graphics, const Settings& settings, bool countFolders) {
     PetCatalog catalog;
+    const bool automatic = settings.petsFolder == L"auto";
     for (const auto source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
-        const bool selected = folder == PetSourceKey(source);
-        const bool automatic = folder == L"auto" && catalog.pets.empty();
-        if (!selected && !automatic && !countFolders) continue;
-        auto pets = ReadFolder(graphics, source, v2Plus);
+        const bool selected = settings.petsFolder == PetSourceKey(source);
+        const bool preferred = automatic && StartsWith(settings.petKey, std::wstring(PetSourceKey(source)) + L":");
+        const bool first = automatic && catalog.pets.empty();
+        if (!selected && !preferred && !first && !countFolders) continue;
+        auto pets = ReadFolder(graphics, source, settings.v2Plus);
         catalog.counts[static_cast<size_t>(source)] = pets.size();
-        if (selected || (automatic && !pets.empty())) {
+        if (selected || (first && !pets.empty()) || (preferred && FindPet(pets, settings.petKey))) {
             catalog.source = source;
             catalog.pets = std::move(pets);
         }
     }
-    auto builtins = ReadFolder(graphics, PetSource::Builtin, v2Plus);
+    auto builtins = ReadFolder(graphics, PetSource::Builtin, settings.v2Plus);
     for (auto& pet : builtins) catalog.pets.push_back(std::move(pet));
+    std::stable_partition(catalog.pets.begin(), catalog.pets.end(), [](const PetInfo& pet) { return pet.defaultOnFirstLaunch; });
     return catalog;
-}
-
-std::wstring PetFolderName(const std::wstring& key) {
-    const size_t colon = key.find(L':');
-    return colon == std::wstring::npos ? key : key.substr(colon + 1);
 }
 
 const PetInfo* FindPet(const std::vector<PetInfo>& pets, const std::wstring& key) {
