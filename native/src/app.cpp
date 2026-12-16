@@ -52,6 +52,7 @@ enum Command : uint32_t {
     kCommandThemeSystem,
     kCommandThemeLight,
     kCommandThemeDark,
+    kCommandV2Plus,
 };
 
 constexpr int kSizes[] = {80, 112, 160, 224};
@@ -140,12 +141,10 @@ bool App::Initialize() {
     overlay_.SetLookAtCursor(settings_.lookAtCursor);
     overlay_.PlaceInitial(settings_);
     if constexpr (kStandalone) overlay_.SetHarnesses(harnesses_);
-    RefreshPets();
-    if (!settings_.existed) {
-        const auto initial = std::find_if(pets_.begin(), pets_.end(), [](const PetInfo& pet) { return pet.defaultOnFirstLaunch; });
-        if (initial != pets_.end()) {
-            settings_.petKey = initial->key;
-        }
+    catalog_ = DiscoverPets(overlay_.Graphics(), settings_.petsFolder, settings_.v2Plus);
+    if (settings_.v2Plus && catalog_.pets.empty()) {
+        settings_.ToggleV2Plus();
+        catalog_ = DiscoverPets(overlay_.Graphics(), settings_.petsFolder, false);
     }
     SelectPet(settings_.petKey, false);
     RegisterToggleHotkey();
@@ -205,20 +204,27 @@ void App::RegisterToggleHotkey() {
     hotkeyRegistered_ = platform_.RegisterHotkey(settings_.hotkey);
 }
 
-void App::RefreshPets() {
-    petSource_ = ResolvePetSource(settings_.petsFolder);
-    pets_ = DiscoverPets(petSource_);
-    auto builtin = DiscoverPets(PetSource::Builtin);
-    pets_.insert(pets_.end(), builtin.begin(), builtin.end());
+void App::ChangePetMode() {
+    auto next = DiscoverPets(overlay_.Graphics(), settings_.petsFolder, !settings_.v2Plus);
+    if (!settings_.v2Plus && next.pets.empty()) {
+        platform_.Alert(Text().noPlusPets, kAppName, AlertKind::Warning);
+        return;
+    }
+    settings_.ToggleV2Plus();
+    catalog_ = std::move(next);
+    SelectPet(settings_.petKey, true);
+    ScheduleSave();
 }
 
 void App::SelectPet(const std::wstring& key, bool persist) {
-    const PetInfo* pet = FindPet(pets_, key);
+    const auto& pets = catalog_.pets;
+    const PetInfo* pet = FindPet(pets, key);
     if (pet == nullptr) {
-        pet = FindPet(pets_, std::wstring(PetSourceKey(petSource_)) + L":" + PetFolderName(key));
+        pet = FindPet(pets, std::wstring(PetSourceKey(catalog_.source)) + L":" + PetFolderName(key));
     }
-    if (pet == nullptr && !pets_.empty()) {
-        pet = &pets_.front();
+    if (pet == nullptr && !pets.empty()) {
+        const auto initial = std::find_if(pets.begin(), pets.end(), [](const PetInfo& item) { return item.defaultOnFirstLaunch; });
+        pet = initial == pets.end() ? &pets.front() : &*initial;
     }
     Renderer& graphics = overlay_.Graphics();
     if (pet == nullptr) {
@@ -239,12 +245,20 @@ void App::SelectPet(const std::wstring& key, bool persist) {
         if (persist) {
             platform_.Alert(message, kAppName, AlertKind::Warning);
         }
-        const auto fallback = FindPet(pets_, L"builtin:pip");
+        if (settings_.v2Plus) {
+            settings_.ToggleV2Plus();
+            catalog_ = DiscoverPets(graphics, settings_.petsFolder, false);
+            SelectPet(settings_.petKey, false);
+            ScheduleSave();
+            return;
+        }
+        const auto fallback = FindPet(pets, L"builtin:pip");
         if (fallback && pet != fallback) {
             SelectPet(fallback->key, false);
             return;
         }
     }
+    if (activePetKey_ != pet->key) greeting_.reset();
     activePetKey_ = pet->key;
     if (LogEnabled()) {
         const RectF& bounds = graphics.SpriteContentBounds();
@@ -465,19 +479,21 @@ void App::Quit() {
 }
 
 void App::ShowContextMenu(PointI screen) {
-    RefreshPets();
+    catalog_ = DiscoverPets(overlay_.Graphics(), settings_.petsFolder, settings_.v2Plus, !kStandalone);
     const Strings& text = Text();
     std::vector<MenuItem> menu;
     MenuItem petMenu = Submenu(text.menuPet);
-    if (pets_.empty()) {
+    if (catalog_.pets.empty()) {
         MenuItem empty = Item(0, text.menuNoPets);
         empty.enabled = false;
         petMenu.children.push_back(std::move(empty));
     }
-    for (size_t i = 0; i < pets_.size() && i < 400; ++i) {
-        petMenu.children.push_back(Item(kCommandPetBase + static_cast<uint32_t>(i), pets_[i].displayName, pets_[i].key == activePetKey_));
+    for (size_t i = 0; i < catalog_.pets.size() && i < 400; ++i) {
+        const auto& pet = catalog_.pets[i];
+        petMenu.children.push_back(Item(kCommandPetBase + static_cast<uint32_t>(i), pet.displayName, pet.key == activePetKey_));
     }
     menu.push_back(std::move(petMenu));
+    menu.push_back(Item(kCommandV2Plus, text.menuV2Plus, settings_.v2Plus));
     if constexpr (!kStandalone) {
         MenuItem folderMenu = Submenu(text.menuPetsFolder);
         const std::wstring home = HomeDirectory();
@@ -486,10 +502,10 @@ void App::ShowContextMenu(PointI screen) {
             if (!home.empty() && StartsWith(ToLower(folder), ToLower(home))) {
                 folder = L"~" + folder.substr(home.size());
             }
-            const size_t count = DiscoverPets(source).size();
+            const size_t count = catalog_.counts[static_cast<size_t>(source)];
             const std::wstring label = folder + L"  (" + std::to_wstring(count) + L")";
             const auto command = source == PetSource::BB ? kCommandPetsBB : source == PetSource::Codex ? kCommandPetsCodex : kCommandPetsClaude;
-            folderMenu.children.push_back(Item(command, label, source == petSource_));
+            folderMenu.children.push_back(Item(command, label, source == catalog_.source));
         }
         menu.push_back(std::move(folderMenu));
     }
@@ -596,8 +612,8 @@ void App::ShowTrayMenu() {
 }
 
 void App::ExecuteCommand(uint32_t command) {
-    if (command >= kCommandPetBase && command < kCommandPetBase + std::min<size_t>(400, pets_.size())) {
-        SelectPet(pets_[command - kCommandPetBase].key, true);
+    if (command >= kCommandPetBase && command < kCommandPetBase + std::min<size_t>(400, catalog_.pets.size())) {
+        SelectPet(catalog_.pets[command - kCommandPetBase].key, true);
         return;
     }
     if (command >= kCommandSizeBase && command < kCommandSizeBase + std::size(kSizes)) {
@@ -608,6 +624,9 @@ void App::ExecuteCommand(uint32_t command) {
         return;
     }
     switch (command) {
+    case kCommandV2Plus:
+        ChangePetMode();
+        break;
     case kCommandShowTitles:
         settings_.showTitles = !settings_.showTitles;
         if (!settings_.showTitles) {
@@ -645,19 +664,26 @@ void App::ExecuteCommand(uint32_t command) {
         if (harnesses_.bb) monitor_.Follow({true, !harnesses_.codex});
         break;
     case kCommandOpenPetsFolder: {
-        const std::wstring folder = PetFolder(petSource_);
+        const std::wstring folder = PetFolder(catalog_.source);
         EnsureDirectory(folder);
         platform_.OpenFolder(folder);
         break;
     }
     case kCommandPetsBB:
     case kCommandPetsClaude:
-    case kCommandPetsCodex:
-        settings_.petsFolder = command == kCommandPetsBB ? L"bb" : command == kCommandPetsCodex ? L"codex" : L"claude";
-        RefreshPets();
+    case kCommandPetsCodex: {
+        const std::wstring folder = command == kCommandPetsBB ? L"bb" : command == kCommandPetsCodex ? L"codex" : L"claude";
+        auto next = DiscoverPets(overlay_.Graphics(), folder, settings_.v2Plus);
+        if (settings_.v2Plus && next.pets.empty()) {
+            platform_.Alert(Text().noPlusPets, kAppName, AlertKind::Warning);
+            break;
+        }
+        settings_.petsFolder = folder;
+        catalog_ = std::move(next);
         SelectPet(PetFolderName(settings_.petKey), true);
         ScheduleSave();
         break;
+    }
     case kCommandLanguageSystem:
     case kCommandLanguageEnglish:
     case kCommandLanguageRussian:

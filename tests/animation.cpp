@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "settings.h"
 
 #include <array>
 #include <climits>
@@ -122,6 +123,20 @@ void TestSwitching() {
     Check(animator.Frame() == SpriteFrame{0, 0, 1680});
 }
 
+void TestModeSelection() {
+    Settings settings;
+    Check(!settings.v2Plus);
+    settings.petKey = L"builtin:pip";
+    settings.ToggleV2Plus();
+    Check(settings.v2Plus && settings.petKey.empty());
+    settings.petKey = L"bb:plus";
+    settings.ToggleV2Plus();
+    Check(!settings.v2Plus && settings.petKey == L"builtin:pip");
+    settings.petKey = L"codex:small";
+    settings.ToggleV2Plus();
+    Check(settings.v2Plus && settings.petKey == L"bb:plus" && settings.otherModePetKey == L"codex:small");
+}
+
 }
 
 int main() {
@@ -131,4 +146,5 @@ int main() {
     for (const int duration : {400, 1000, 1220, 3000, 3660, 6600, 10000}) TestPlusTiming(duration);
     TestDefaultDuration();
     TestSwitching();
+    TestModeSelection();
 }

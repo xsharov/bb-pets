@@ -31,6 +31,8 @@ Settings LoadSettings() {
     }
     settings.existed = true;
     settings.petKey = Widen(root["pet"].str());
+    settings.otherModePetKey = Widen(root["otherModePet"].str());
+    settings.v2Plus = root["v2Plus"].boolean(false);
     if (root["petsFolder"].isString()) {
         settings.petsFolder = Widen(root["petsFolder"].str());
     }
@@ -72,6 +74,8 @@ Settings LoadSettings() {
 bool SaveSettings(const Settings& settings) {
     Json root = Json::MakeObject();
     root.set("pet", Json::MakeString(Narrow(settings.petKey)));
+    root.set("otherModePet", Json::MakeString(Narrow(settings.otherModePetKey)));
+    root.set("v2Plus", Json::MakeBool(settings.v2Plus));
     root.set("petsFolder", Json::MakeString(Narrow(settings.petsFolder)));
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
     if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));

@@ -59,7 +59,8 @@ public:
     void SetDarkTheme(bool dark) { dark_ = dark; }
     bool DarkTheme() const { return dark_; }
 
-    bool LoadSpritesheet(const std::wstring& path, SpriteVersion declaredVersion, std::wstring& error);
+    std::optional<SpriteLayout> InspectSpritesheet(const std::wstring& path, SpriteVersion declaredVersion) const;
+    bool LoadSpritesheet(const std::wstring& path, SpriteVersion version, std::wstring& error);
     void UnloadSpritesheet();
     bool HasSprite() const;
     const RectF& SpriteContentBounds() const { return contentBounds_; }

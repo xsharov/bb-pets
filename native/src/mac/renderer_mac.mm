@@ -363,7 +363,20 @@ void Renderer::AttachLayer(void* layer) {
     scene_->applied = @[];
 }
 
-bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredVersion, std::wstring& error) {
+std::optional<SpriteLayout> Renderer::InspectSpritesheet(const std::wstring& path, SpriteVersion declaredVersion) const {
+    @autoreleasepool {
+        NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:Narrow(path).c_str()]];
+        CGImageSourceRef source = url != nil ? CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr) : nullptr;
+        if (source == nullptr) return std::nullopt;
+        NSDictionary* properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, nullptr));
+        CFRelease(source);
+        const size_t width = [properties[(__bridge NSString*)kCGImagePropertyPixelWidth] unsignedIntegerValue];
+        const size_t height = [properties[(__bridge NSString*)kCGImagePropertyPixelHeight] unsignedIntegerValue];
+        return ResolveSpriteLayout(width, height, declaredVersion);
+    }
+}
+
+bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion version, std::wstring& error) {
     UnloadSpritesheet();
     @autoreleasepool {
         NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:Narrow(path).c_str()]];
@@ -380,8 +393,8 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredV
         }
         const size_t width = CGImageGetWidth(image);
         const size_t height = CGImageGetHeight(image);
-        const auto layout = ResolveSpriteLayout(width, height, declaredVersion);
-        if (!layout) {
+        const auto layout = ResolveSpriteLayout(width, height, version);
+        if (!layout || layout->version != version) {
             CGImageRelease(image);
             error = L"size";
             return false;

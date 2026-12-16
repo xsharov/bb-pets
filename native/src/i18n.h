@@ -26,6 +26,8 @@ struct Strings {
     const wchar_t* greetingBody;
     const wchar_t* menuPet;
     const wchar_t* menuNoPets;
+    const wchar_t* menuV2Plus;
+    const wchar_t* noPlusPets;
     const wchar_t* menuSize;
     const wchar_t* sizeSmall;
     const wchar_t* sizeMedium;

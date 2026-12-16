@@ -69,6 +69,7 @@ test('the standalone ZIP follows local Codex changes with no BB, stdin or system
     const saved = JSON.parse(readFileSync(settings, 'utf8'))
     assert.equal(saved.petsFolder, 'codex')
     assert.equal(saved.pet, 'builtin:pip')
+    assert.equal(saved.v2Plus, false)
     assert.equal(saved.showTitles, false)
     assert.equal(saved.theme, 'dark')
     assert.ok(!existsSync(join(home, '.bb')))

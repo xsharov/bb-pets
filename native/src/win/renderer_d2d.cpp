@@ -209,7 +209,19 @@ bool Renderer::EnsureSurface(int widthPx, int heightPx) {
     return true;
 }
 
-bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredVersion, std::wstring& error) {
+std::optional<SpriteLayout> Renderer::InspectSpritesheet(const std::wstring& path, SpriteVersion declaredVersion) const {
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    UINT width = 0;
+    UINT height = 0;
+    if (FAILED(wicFactory_->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)) ||
+        FAILED(decoder->GetFrame(0, &frame)) || FAILED(frame->GetSize(&width, &height))) {
+        return std::nullopt;
+    }
+    return ResolveSpriteLayout(width, height, declaredVersion);
+}
+
+bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion version, std::wstring& error) {
     UnloadSpritesheet();
     ComPtr<IWICBitmapDecoder> decoder;
     HRESULT hr = wicFactory_->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder);
@@ -227,8 +239,8 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredV
     UINT width = 0;
     UINT height = 0;
     converter->GetSize(&width, &height);
-    const auto layout = ResolveSpriteLayout(width, height, declaredVersion);
-    if (!layout) {
+    const auto layout = ResolveSpriteLayout(width, height, version);
+    if (!layout || layout->version != version) {
         error = L"size";
         return false;
     }
@@ -241,7 +253,7 @@ bool Renderer::LoadSpritesheet(const std::wstring& path, SpriteVersion declaredV
     contentBounds_ = ComputeContentBounds(cached.Get(), width, height, layout->Rows(), layout->cellWidth, layout->cellHeight);
     sheetSource_ = cached;
     sheetPath_ = path;
-    sheetVersion_ = declaredVersion;
+    sheetVersion_ = version;
     return true;
 }
 
