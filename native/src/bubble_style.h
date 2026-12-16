@@ -11,9 +11,8 @@ namespace cp::bubble {
 inline constexpr float kTitleSize = 13.0f;
 inline constexpr float kSubtitleSize = 12.0f;
 inline constexpr float kBadgeTextSize = 10.0f;
-inline constexpr float kBrandTextSize = 12.0f;
+inline constexpr float kPatternHeight = 16.0f;
 inline constexpr float kPatternAngle = -12.0f;
-inline constexpr float kMarkWidth = 46.0f;
 inline constexpr float kLineHeight = 16.0f;
 inline constexpr float kLineGap = 2.0f;
 inline constexpr float kPaddingX = 12.0f;
@@ -32,13 +31,13 @@ inline float PatternOpacity(bool dark) {
 
 template<class Draw>
 void Pattern(Harness source, Draw draw) {
-    const float step = source == Harness::Codex ? 51.0f : 31.0f;
+    const float step = source == Harness::Codex ? 90.0f : 48.0f;
     const float reach = metrics::kTrayWidth * 0.5f + step;
-    for (int row = -4; row <= 4; ++row) {
+    for (int row = -3; row <= 3; ++row) {
         const float offset = row % 2 == 0 ? 0.0f : step * 0.5f;
         for (float x = offset - step * static_cast<int>(reach / step); x <= reach; x += step) {
             const float strength = std::clamp(0.65f + x / metrics::kTrayWidth, 0.42f, 1.0f);
-            draw(PointF{x, row * 18.0f}, strength);
+            draw(PointF{x, row * 27.0f}, strength);
         }
     }
 }

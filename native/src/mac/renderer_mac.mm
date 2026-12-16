@@ -1,5 +1,6 @@
 #include "renderer.h"
 
+#include "brand_marks.h"
 #include "util.h"
 
 #import <AppKit/AppKit.h>
@@ -142,29 +143,13 @@ struct ToolbarLayers {
     std::wstring badge;
 };
 
-void DrawWordmark(CGContextRef context, Harness source, PointF center, Color color, bool repeat = false) {
-    NSString* text = source == Harness::Codex ? @"Codex" : @"BB";
-    NSDictionary* attributes = @{
-        (__bridge NSString*)kCTFontAttributeName : [NSFont systemFontOfSize:kBrandTextSize weight:NSFontWeightBold],
-        (__bridge NSString*)kCTForegroundColorFromContextAttributeName : @YES,
-    };
-    NSAttributedString* string = [[NSAttributedString alloc] initWithString:text attributes:attributes];
-    CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)string);
-    const double width = CTLineGetTypographicBounds(line, nullptr, nullptr, nullptr);
-    CGContextSaveGState(context);
-    CGContextTranslateCTM(context, center.x, center.y);
-    CGContextScaleCTM(context, 1, -1);
-    CGContextSetTextMatrix(context, CGAffineTransformIdentity);
-    CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a);
-    auto draw = [&](PointF p, float strength) {
-        CGContextSetAlpha(context, strength);
-        CGContextSetTextPosition(context, p.x - width * 0.5, -p.y - kLineHeight * 0.3);
-        CTLineDraw(line, context);
-    };
-    if (repeat) Pattern(source, draw);
-    else draw({}, 1.0f);
-    CGContextRestoreGState(context);
-    CFRelease(line);
+void DrawLogo(CGContextRef context, brand::Mark mark, PointF center, float height) {
+    auto move = [&](PointF p) { CGContextMoveToPoint(context, p.x, p.y); };
+    auto line = [&](PointF p) { CGContextAddLineToPoint(context, p.x, p.y); };
+    auto curve = [&](PointF a, PointF b, PointF p) { CGContextAddCurveToPoint(context, a.x, a.y, b.x, b.y, p.x, p.y); };
+    CGContextBeginPath(context);
+    brand::Trace(mark, center, height, move, line, curve);
+    CGContextEOFillPath(context);
 }
 
 void DrawToolbarIcon(CGContextRef context, ToolbarIcon icon, PointF center) {
@@ -592,7 +577,11 @@ void Renderer::DrawPill(const PillVisual& pill) {
             layers.pattern.contents = scene.Drawing(std::wstring(L"pattern-") + HarnessName(source), size, ^(CGContextRef context) {
                 CGContextTranslateCTM(context, size.width * 0.5, size.height * 0.5);
                 CGContextRotateCTM(context, kPatternAngle * 0.01745329252);
-                DrawWordmark(context, source, {}, ink, true);
+                CGContextSetRGBFillColor(context, ink.r, ink.g, ink.b, ink.a);
+                Pattern(source, [&](PointF point, float strength) {
+                    CGContextSetAlpha(context, strength);
+                    DrawLogo(context, brand::Word(source), point, kPatternHeight);
+                });
             });
         }
     }
@@ -779,17 +768,18 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
         CGContextSetLineWidth(context, toolbar::kStroke);
         CGContextSetLineCap(context, kCGLineCapRound);
         CGContextSetLineJoin(context, kCGLineJoinRound);
+        CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
         for (const auto& button : parts.compose) {
             if (button.harness == Harness::None) continue;
             fill(palette.border);
             CGContextFillRect(context, ToCG(button.divider));
-            const Color color = palette.Brand(button.harness);
-            CGContextSetRGBStrokeColor(context, color.r, color.g, color.b, color.a);
-            DrawToolbarIcon(context, ToolbarIcon::NewThread, button.pencil);
-            const auto& label = button.label;
-            DrawWordmark(context, button.harness, {(label.left + label.right) * 0.5f, button.pencil.y}, color);
+            if (parts.showLogos) {
+                fill(palette.text);
+                DrawLogo(context, brand::Icon(button.harness), button.center, brand::IconHeight(button.harness));
+            } else {
+                DrawToolbarIcon(context, ToolbarIcon::NewThread, button.center);
+            }
         }
-        CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
         DrawToolbarIcon(context, activity, parts.activity);
         if (hasBadge) {
             CGPathRef path = CGPathCreateWithRoundedRect(ToCG(parts.badge), toolbar::kBadgeRadius, toolbar::kBadgeRadius, nullptr);

@@ -25,48 +25,47 @@ namespace toolbar {
 
 inline constexpr float kStroke = 1.5f;
 inline constexpr float kBadgeRadius = 7.0f;
-inline constexpr float kBBWidth = 56;
-inline constexpr float kCodexWidth = 76;
-inline constexpr float kActivityWidth = 40;
+inline constexpr float kButtonWidth = 40;
 
 inline float Width(Harnesses sources) {
-    return (sources.bb ? kBBWidth : 0) + (sources.codex ? kCodexWidth : 0) + kActivityWidth;
+    return (sources.bb && sources.codex ? 3 : 2) * kButtonWidth;
 }
 
 inline ToolbarButton ButtonAt(Harnesses sources, float x) {
-    if (sources.bb && x < kBBWidth) return ToolbarButton::NewBB;
-    if (sources.codex && x < Width(sources) - kActivityWidth) return ToolbarButton::NewCodex;
+    if (sources.bb && x < kButtonWidth) return ToolbarButton::NewBB;
+    if (sources.codex && x < Width(sources) - kButtonWidth) return ToolbarButton::NewCodex;
     return ToolbarButton::Activity;
 }
 
 struct Compose {
     Harness harness = Harness::None;
-    PointF pencil;
-    RectF label;
+    PointF center;
     RectF divider;
 };
 
 struct Parts {
+    bool showLogos;
     RectF highlight;
     std::array<Compose, 2> compose = {};
     PointF activity;
     RectF badge;
 
     Parts(const ToolbarVisual& bar, float x, float y) {
+        showLogos = bar.harnesses.bb && bar.harnesses.codex;
         const float middle = y + metrics::kToolbarHeight * 0.5f;
         size_t index = 0;
-        auto add = [&](Harness source, ToolbarButton button, float width) {
-            const float edge = x + width;
-            compose[index++] = {source, {x + 18, middle}, {x + 30, middle - 8, edge - 8, middle + 8},
+        auto add = [&](Harness source, ToolbarButton button) {
+            const float edge = x + kButtonWidth;
+            compose[index++] = {source, {x + kButtonWidth * 0.5f, middle},
                                 {edge, middle - 8, edge + 1, middle + 8}};
             if (bar.hovered == button) highlight = {x + 4, y + 4, edge - 4, y + metrics::kToolbarHeight - 4};
             x = edge;
         };
-        if (bar.harnesses.bb) add(Harness::BB, ToolbarButton::NewBB, kBBWidth);
-        if (bar.harnesses.codex) add(Harness::Codex, ToolbarButton::NewCodex, kCodexWidth);
-        if (bar.hovered == ToolbarButton::Activity) highlight = {x + 4, y + 4, x + kActivityWidth - 4, y + metrics::kToolbarHeight - 4};
-        activity = {x + kActivityWidth * 0.5f, middle};
-        const float right = x + kActivityWidth - 3;
+        if (bar.harnesses.bb) add(Harness::BB, ToolbarButton::NewBB);
+        if (bar.harnesses.codex) add(Harness::Codex, ToolbarButton::NewCodex);
+        if (bar.hovered == ToolbarButton::Activity) highlight = {x + 4, y + 4, x + kButtonWidth - 4, y + metrics::kToolbarHeight - 4};
+        activity = {x + kButtonWidth * 0.5f, middle};
+        const float right = x + kButtonWidth - 3;
         const float width = bar.badge.size() <= 1 ? 2 * kBadgeRadius : bar.badge.size() == 2 ? 18.0f : 23.0f;
         badge = {right - width, y + 3, right, y + 3 + 2 * kBadgeRadius};
         if (!bar.badge.empty()) {

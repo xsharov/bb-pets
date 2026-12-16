@@ -1,5 +1,7 @@
 #include "renderer.h"
 
+#include "brand_marks.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -27,6 +29,25 @@ D2D1_RECT_F Inflate(const D2D1_RECT_F& rect, float dx, float dy) {
 
 D2D1_RECT_F ToD2D(const RectF& rect) {
     return D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom);
+}
+
+ComPtr<ID2D1PathGeometry> Logo(ID2D1Factory* factory, brand::Mark mark, PointF center, float height) {
+    ComPtr<ID2D1PathGeometry> path;
+    ComPtr<ID2D1GeometrySink> sink;
+    if (FAILED(factory->CreatePathGeometry(&path)) || FAILED(path->Open(&sink))) return {};
+    auto point = [](PointF p) { return D2D1::Point2F(p.x, p.y); };
+    bool started = false;
+    auto move = [&](PointF p) {
+        if (started) sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->BeginFigure(point(p), D2D1_FIGURE_BEGIN_FILLED);
+        started = true;
+    };
+    auto line = [&](PointF p) { sink->AddLine(point(p)); };
+    auto curve = [&](PointF a, PointF b, PointF p) { sink->AddBezier(D2D1::BezierSegment(point(a), point(b), point(p))); };
+    brand::Trace(mark, center, height, move, line, curve);
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    if (FAILED(sink->Close())) return {};
+    return path;
 }
 
 RectF ComputeContentBounds(IWICBitmap* bitmap, UINT width, UINT height, int rows, float cellWidth, float cellHeight) {
@@ -122,14 +143,12 @@ bool Renderer::Initialize() {
     const std::wstring family = PickFontFamily(writeFactory_.Get());
     if (!CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_SEMI_BOLD, kTitleSize, titleFormat_) ||
         !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_NORMAL, kSubtitleSize, subtitleFormat_) ||
-        !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_BOLD, kBrandTextSize, brandFormat_) ||
         !CreateFormat(writeFactory_.Get(), family, DWRITE_FONT_WEIGHT_SEMI_BOLD, kBadgeTextSize, badgeFormat_)) {
         return false;
     }
     badgeFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     badgeFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     badgeFormat_->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_DEFAULT, 0, 0);
-    brandFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     memoryDc_ = CreateCompatibleDC(nullptr);
     return memoryDc_ != nullptr && CreateTarget();
 }
@@ -330,7 +349,7 @@ IDWriteTextLayout* Renderer::Layout(const std::wstring& text, IDWriteTextFormat*
     std::wstring key = text;
     key.push_back(L'\x1f');
     key.append(std::to_wstring(static_cast<int>(std::lround(width * 4.0f))));
-    key.push_back(format == brandFormat_.Get() ? L'h' : bold ? L'b' : format == badgeFormat_.Get() ? L'g' : L'r');
+    key.push_back(bold ? L'b' : (format == badgeFormat_.Get() ? L'g' : L'r'));
     auto found = layouts_.find(key);
     if (found != layouts_.end()) {
         return found->second.Get();
@@ -523,15 +542,15 @@ void Renderer::DrawPattern(const PillVisual& pill, const Palette& palette) {
         ComPtr<ID2D1BitmapRenderTarget> canvas;
         const auto size = D2D1::SizeF(metrics::kTrayWidth, metrics::kPillHeight);
         if (FAILED(target_->CreateCompatibleRenderTarget(size, &canvas))) return;
-        auto* mark = Layout(HarnessName(pill.harness), brandFormat_.Get(), kMarkWidth, true);
+        auto mark = Logo(d2dFactory_.Get(), brand::Word(pill.harness), {}, kPatternHeight);
         if (!mark) return;
-        canvas->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         canvas->BeginDraw();
         canvas->Clear(D2D1::ColorF(0, 0, 0, 0));
-        canvas->SetTransform(D2D1::Matrix3x2F::Rotation(kPatternAngle) * D2D1::Matrix3x2F::Translation(size.width * 0.5f, size.height * 0.5f));
+        const auto rotation = D2D1::Matrix3x2F::Rotation(kPatternAngle) * D2D1::Matrix3x2F::Translation(size.width * 0.5f, size.height * 0.5f);
         const auto color = palette.Brand(pill.harness);
         Pattern(pill.harness, [&](PointF p, float strength) {
-            canvas->DrawTextLayout(D2D1::Point2F(p.x - kMarkWidth * 0.5f, p.y - kLineHeight * 0.5f), mark, Brush(color, strength));
+            canvas->SetTransform(D2D1::Matrix3x2F::Translation(p.x, p.y) * rotation);
+            canvas->FillGeometry(mark.Get(), Brush(color, strength));
         });
         ComPtr<ID2D1Bitmap> bitmap;
         if (FAILED(canvas->EndDraw()) || FAILED(canvas->GetBitmap(&bitmap)) || FAILED(target_->CreateBitmapBrush(bitmap.Get(), &pattern))) return;
@@ -601,12 +620,12 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     }
     for (const auto& button : parts.compose) {
         if (button.harness == Harness::None) continue;
-        const auto color = palette.Brand(button.harness);
         target_->FillRectangle(ToD2D(button.divider), Brush(palette.border, 1.0f));
-        DrawToolbarIcon(ToolbarIcon::NewThread, button.pencil, color);
-        const auto& rect = button.label;
-        if (auto* text = Layout(HarnessName(button.harness), brandFormat_.Get(), rect.right - rect.left, true)) {
-            target_->DrawTextLayout(D2D1::Point2F(rect.left, rect.top), text, Brush(color, 1.0f));
+        if (parts.showLogos) {
+            const auto mark = Logo(d2dFactory_.Get(), brand::Icon(button.harness), button.center, brand::IconHeight(button.harness));
+            if (mark) target_->FillGeometry(mark.Get(), Brush(palette.text, 1.0f));
+        } else {
+            DrawToolbarIcon(ToolbarIcon::NewThread, button.center, palette.text);
         }
     }
     DrawToolbarIcon(bar.activity, parts.activity, palette.text);

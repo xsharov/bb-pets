@@ -106,7 +106,6 @@ private:
     ComPtr<IDWriteTextFormat> titleFormat_;
     ComPtr<IDWriteTextFormat> subtitleFormat_;
     ComPtr<IDWriteTextFormat> badgeFormat_;
-    ComPtr<IDWriteTextFormat> brandFormat_;
     ComPtr<ID2D1BitmapBrush> bbPattern_;
     ComPtr<ID2D1BitmapBrush> codexPattern_;
     float patternScale_ = 0.0f;
