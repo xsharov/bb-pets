@@ -4,5 +4,6 @@
 *.ico binary
 *.exe binary
 *.png binary
+*.webp binary
 *.icns binary
 /bin/BBPets.app/** -text

@@ -1,0 +1,9 @@
+{
+  "id": "ardelia",
+  "displayName": "Ardelia",
+  "description": "Ardelia from Endfield",
+  "spriteVersion": "v2-plus",
+  "spritesheetPath": "spritesheet.webp",
+  "animationDurationMs": 3000,
+  "defaultOnFirstLaunch": true
+}

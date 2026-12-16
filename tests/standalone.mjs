@@ -21,6 +21,7 @@ test('the standalone ZIP follows local Codex changes with no BB, stdin or system
   const runtime = windows ? join(resources, 'node.exe') : join(folder, 'Codex Pets.app/Contents/Helpers/node')
   assert.ok(existsSync(join(resources, 'NODE-LICENSE')))
   assert.ok(existsSync(join(resources, 'service/node_modules/ws/LICENSE')))
+  assert.ok(existsSync(join(resources, 'pets/ardelia/spritesheet.webp')))
   assert.ok(!existsSync(join(resources, 'service/server.ts')))
   assert.ok(!existsSync(join(folder, 'package.json')))
   assert.match(execFileSync(runtime, ['--version'], { encoding: 'utf8' }), /^v24\./)
