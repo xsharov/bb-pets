@@ -35,7 +35,7 @@ BB Pets now uses the ID `desktop-pets`. A separate community plugin owns `pets`.
 
 ### Install from a ZIP
 
-1. Download **bb-pets-0.5.0-macos-universal.zip** or **bb-pets-0.5.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.6.0-macos-universal.zip** or **bb-pets-0.6.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
