@@ -69,6 +69,8 @@ Blue means work in progress, orange means input or a host connection is needed, 
 
 On first launch the plugin reads the selected pet and size from Codex when available. It looks for local pets in `~/.bb/pets`, `~/.codex/pets` and `~/.claude/pets` in that order. Change the source in **Pets folder**. Pip is available in every folder. A custom pet is a directory containing `pet.json` and a PNG or WebP spritesheet. Both 8×9 and 8×11 sheets are supported. The last two rows of a v2 sheet let the pet look toward the pointer.
 
+The experimental [v2-plus format and frame map](docs/v2-plus.md) uses a 24×11 sheet (4608×2288 px). All nine animations play 24 frames at 24 fps, including idle. The last two rows hold 48 gaze directions. Add `"spriteVersion": "v2-plus"` to `pet.json` to validate the grid when loading. BB Pets also recognizes the grid by its dimensions.
+
 **Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
 
 ```sh
