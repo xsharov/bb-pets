@@ -104,6 +104,8 @@ struct TextImage {
 struct PillLayers {
     CALayer* container = nil;
     MaterialLayers material;
+    CALayer* pattern = nil;
+    Harness harness = Harness::None;
     CALayer* icon = nil;
     CALayer* title = nil;
     CALayer* subtitle = nil;
@@ -140,7 +142,7 @@ struct ToolbarLayers {
     std::wstring badge;
 };
 
-void DrawWordmark(CGContextRef context, Harness source, PointF center, Color color) {
+void DrawWordmark(CGContextRef context, Harness source, PointF center, Color color, bool repeat = false) {
     NSString* text = source == Harness::Codex ? @"Codex" : @"BB";
     NSDictionary* attributes = @{
         (__bridge NSString*)kCTFontAttributeName : [NSFont systemFontOfSize:kBrandTextSize weight:NSFontWeightBold],
@@ -154,8 +156,13 @@ void DrawWordmark(CGContextRef context, Harness source, PointF center, Color col
     CGContextScaleCTM(context, 1, -1);
     CGContextSetTextMatrix(context, CGAffineTransformIdentity);
     CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a);
-    CGContextSetTextPosition(context, -width * 0.5, kLineHeight * -0.3);
-    CTLineDraw(line, context);
+    auto draw = [&](PointF p, float strength) {
+        CGContextSetAlpha(context, strength);
+        CGContextSetTextPosition(context, p.x - width * 0.5, -p.y - kLineHeight * 0.3);
+        CTLineDraw(line, context);
+    };
+    if (repeat) Pattern(source, draw);
+    else draw({}, 1.0f);
     CGContextRestoreGState(context);
     CFRelease(line);
 }
@@ -547,6 +554,9 @@ void Renderer::DrawPill(const PillVisual& pill) {
         PillLayers created;
         created.container = NewLayer(nil);
         CreateMaterial(created.material, created.container);
+        created.pattern = NewLayer(created.container);
+        created.pattern.masksToBounds = YES;
+        created.pattern.cornerRadius = metrics::kPillRadius - 1;
         created.icon = NewLayer(created.container);
         created.title = NewLayer(created.container);
         created.subtitle = NewLayer(created.container);
@@ -570,6 +580,22 @@ void Renderer::DrawPill(const PillVisual& pill) {
     Place(layers.container, ToCG(pill.rect));
     layers.container.opacity = std::clamp(pill.opacity, 0.0f, 1.0f);
     const bool reshaped = layers.version != scene.version || layers.width != width || layers.height != height;
+    const Harness source = pill.contentVisible ? pill.harness : Harness::None;
+    if (reshaped || layers.harness != source) {
+        layers.harness = source;
+        layers.pattern.hidden = source == Harness::None;
+        if (source != Harness::None) {
+            Place(layers.pattern, CGRectMake(1, 1, width - 2, height - 2));
+            const auto ink = scene.palette.Brand(source);
+            layers.pattern.opacity = PatternOpacity(scene.dark);
+            const CGSize size = CGSizeMake(metrics::kTrayWidth, metrics::kPillHeight);
+            layers.pattern.contents = scene.Drawing(std::wstring(L"pattern-") + HarnessName(source), size, ^(CGContextRef context) {
+                CGContextTranslateCTM(context, size.width * 0.5, size.height * 0.5);
+                CGContextRotateCTM(context, kPatternAngle * 0.01745329252);
+                DrawWordmark(context, source, {}, ink, true);
+            });
+        }
+    }
     if (reshaped || layers.hovered != pill.hovered) {
         scene.ConfigureMaterial(layers.material, CGRectMake(0, 0, width, height), std::min(metrics::kPillRadius, height * 0.5f), pill.hovered);
         layers.hovered = pill.hovered;

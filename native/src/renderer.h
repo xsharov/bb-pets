@@ -31,6 +31,7 @@ enum class PillIcon : uint8_t { None, Check, Warning, Danger, Clock, Working };
 
 struct PillVisual {
     RectF rect = {};
+    Harness harness = Harness::None;
     float opacity = 1.0f;
     std::wstring title;
     std::wstring subtitle;
@@ -92,6 +93,7 @@ private:
     ID2D1SolidColorBrush* Brush(const D2D1_COLOR_F& color, float opacity);
     void FillMaterial(const D2D1_ROUNDED_RECT& shape, const Palette& palette, float opacity, bool hovered);
     void DrawPillContent(const PillVisual& pill, const Palette& palette);
+    void DrawPattern(const PillVisual& pill, const Palette& palette);
     void DrawIcon(PillIcon icon, const D2D1_RECT_F& box, const Palette& palette, float opacity);
     void DrawToolbarIcon(ToolbarIcon icon, PointF center, const D2D1_COLOR_F& color);
 
@@ -105,6 +107,10 @@ private:
     ComPtr<IDWriteTextFormat> subtitleFormat_;
     ComPtr<IDWriteTextFormat> badgeFormat_;
     ComPtr<IDWriteTextFormat> brandFormat_;
+    ComPtr<ID2D1BitmapBrush> bbPattern_;
+    ComPtr<ID2D1BitmapBrush> codexPattern_;
+    float patternScale_ = 0.0f;
+    bool patternDark_ = false;
     ComPtr<IDWriteInlineObject> ellipsis_;
     ComPtr<IWICBitmapSource> sheetSource_;
     ComPtr<ID2D1Bitmap> sheetBitmap_;

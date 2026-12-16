@@ -317,6 +317,7 @@ void Overlay::Paint() {
         const int pillIndex = static_cast<int>(&pill - pills_.data());
         PillVisual visual;
         visual.rect = PillRect(pill);
+        visual.harness = pill.notice.harness;
         visual.opacity = std::clamp(pill.opacity, 0.0f, 1.0f);
         visual.title = pill.notice.title;
         visual.subtitle = pill.notice.subtitle;

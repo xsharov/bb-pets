@@ -138,6 +138,8 @@ bool Renderer::CreateTarget() {
     target_.Reset();
     context_.Reset();
     brush_.Reset();
+    bbPattern_.Reset();
+    codexPattern_.Reset();
     sheetBitmap_.Reset();
     const D2D1_RENDER_TARGET_PROPERTIES properties = D2D1::RenderTargetProperties(
         D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.0f, 96.0f);
@@ -492,6 +494,7 @@ void Renderer::DrawPill(const PillVisual& pill) {
     const D2D1_ROUNDED_RECT shape = D2D1::RoundedRect(ToD2D(pill.rect), radius, radius);
     FillMaterial(shape, palette, pill.opacity, pill.hovered);
     if (pill.contentVisible) {
+        if (pill.harness != Harness::None) DrawPattern(pill, palette);
         DrawPillContent(pill, palette);
     }
     if (pill.showDismiss) {
@@ -506,6 +509,37 @@ void Renderer::DrawPill(const PillVisual& pill) {
         target_->DrawLine(D2D1::Point2F(cross.left, cross.top), D2D1::Point2F(cross.right, cross.bottom), ink, 1.5f, style.Get());
         target_->DrawLine(D2D1::Point2F(cross.right, cross.top), D2D1::Point2F(cross.left, cross.bottom), ink, 1.5f, style.Get());
     }
+}
+
+void Renderer::DrawPattern(const PillVisual& pill, const Palette& palette) {
+    if (patternScale_ != scale_ || patternDark_ != dark_) {
+        bbPattern_.Reset();
+        codexPattern_.Reset();
+        patternScale_ = scale_;
+        patternDark_ = dark_;
+    }
+    auto& pattern = pill.harness == Harness::Codex ? codexPattern_ : bbPattern_;
+    if (!pattern) {
+        ComPtr<ID2D1BitmapRenderTarget> canvas;
+        const auto size = D2D1::SizeF(metrics::kTrayWidth, metrics::kPillHeight);
+        if (FAILED(target_->CreateCompatibleRenderTarget(size, &canvas))) return;
+        auto* mark = Layout(HarnessName(pill.harness), brandFormat_.Get(), kMarkWidth, true);
+        if (!mark) return;
+        canvas->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        canvas->BeginDraw();
+        canvas->Clear(D2D1::ColorF(0, 0, 0, 0));
+        canvas->SetTransform(D2D1::Matrix3x2F::Rotation(kPatternAngle) * D2D1::Matrix3x2F::Translation(size.width * 0.5f, size.height * 0.5f));
+        const auto color = palette.Brand(pill.harness);
+        Pattern(pill.harness, [&](PointF p, float strength) {
+            canvas->DrawTextLayout(D2D1::Point2F(p.x - kMarkWidth * 0.5f, p.y - kLineHeight * 0.5f), mark, Brush(color, strength));
+        });
+        ComPtr<ID2D1Bitmap> bitmap;
+        if (FAILED(canvas->EndDraw()) || FAILED(canvas->GetBitmap(&bitmap)) || FAILED(target_->CreateBitmapBrush(bitmap.Get(), &pattern))) return;
+    }
+    pattern->SetOpacity(pill.opacity * PatternOpacity(dark_));
+    pattern->SetTransform(D2D1::Matrix3x2F::Translation(pill.rect.left, pill.rect.top));
+    const auto box = Inflate(ToD2D(pill.rect), -1.0f, -1.0f);
+    target_->FillRoundedRectangle(D2D1::RoundedRect(box, metrics::kPillRadius - 1, metrics::kPillRadius - 1), pattern.Get());
 }
 
 void Renderer::DrawPillContent(const PillVisual& pill, const Palette& palette) {
