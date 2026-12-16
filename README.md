@@ -16,8 +16,8 @@ BB Pets comes with Pip, the blue courier pictured here. You can also use your ow
 
 Use **Codex Pets** for local Codex threads in the ChatGPT desktop app. The ZIP includes Pip and the runtime. You can install it without BB, Git or a separate copy of Node.js.
 
-- **Windows x64** · Extract [codex-pets-0.7.0-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
-- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.7.0-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
+- **Windows x64** · Extract [codex-pets-0.8.0-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.8.0/codex-pets-0.8.0-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
+- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.8.0-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.8.0/codex-pets-0.8.0-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
 
 Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
 
@@ -40,7 +40,7 @@ Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub 
 
 ### Install the BB plugin from a ZIP
 
-1. Download **bb-pets-0.7.0-macos-universal.zip** or **bb-pets-0.7.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.8.0-macos-universal.zip** or **bb-pets-0.8.0-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
@@ -96,7 +96,7 @@ Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP
 
 ## Experimental v2-plus mode
 
-**Off by default** in both BB Pets and standalone Codex Pets. The switch is available in builds from this source tree. The 0.7.0 downloads above predate it. If the menu item is missing, see [Build and test](#build-and-test).
+**Off by default** in both BB Pets and standalone Codex Pets. The switch is available starting with version 0.8.0. You need at least one compatible pet in the selected folder or bundled with the app.
 
 1. Right-click the pet and choose **Open pets folder**. Create a subfolder such as `pixel` and put `pet.json` and `spritesheet.webp` directly inside it. For PNG, change the file name in the manifest too.
 2. Right-click the pet and check **v2-plus (experimental)**. The change takes effect immediately. Open **Pet** to choose another compatible pet. Enable **Follow the cursor** to use the 48 gaze poses.

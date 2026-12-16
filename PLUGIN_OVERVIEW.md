@@ -13,6 +13,7 @@ Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. Wi
 - Click the paw at the bottom of the BB sidebar to hide, show or reopen the pet.
 - Hover over the stack to see up to four threads. Scroll for more.
 - Right-click the pet to choose a pet from your BB, Codex or Claude collection, change its size or switch languages.
+- For 24-frame pets, add a [v2-plus sheet](https://github.com/xsharov/bb-pets/blob/master/docs/v2-plus.md) and check **v2-plus (experimental)** in the pet menu. This optional mode shows only compatible pets. Turn it off to return to Pip and your regular collection.
 - Drag your pet to move it. Hold Option on Mac or Alt on Windows as you release to snap to an edge.
 - Press Control+Option+P on Mac or Ctrl+Alt+P on Windows to hide or show the pet. Hide thread titles in the plugin settings before sharing your screen.
 

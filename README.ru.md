@@ -16,8 +16,8 @@
 
 Для локальных чатов Codex в приложении ChatGPT выберите **Codex Pets**. В архиве уже есть Pip и всё необходимое для запуска. Устанавливать BB, Git и Node.js не нужно.
 
-- **Windows x64** · Распакуйте [codex-pets-0.7.0-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-win-x64.zip) в постоянную папку. Оставьте папку `resources` рядом с **Codex Pets.exe** и запустите его двойным щелчком.
-- **Mac (Apple Silicon или Intel)** · Распакуйте [codex-pets-0.7.0-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.7.0/codex-pets-0.7.0-macos-universal.zip), перенесите **Codex Pets.app** в «Программы» и откройте его.
+- **Windows x64** · Распакуйте [codex-pets-0.8.0-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.8.0/codex-pets-0.8.0-win-x64.zip) в постоянную папку. Оставьте папку `resources` рядом с **Codex Pets.exe** и запустите его двойным щелчком.
+- **Mac (Apple Silicon или Intel)** · Распакуйте [codex-pets-0.8.0-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.8.0/codex-pets-0.8.0-macos-universal.zip), перенесите **Codex Pets.app** в «Программы» и откройте его.
 
 Нажмите на питомца, чтобы открыть Codex, на карандаш, чтобы начать новый чат, или на карточку, чтобы вернуться к разговору. Фон карточек однотонный. По правому клику доступны **Тема уведомлений** и **Показывать названия чатов**. Приложение берёт питомцев из `CODEX_HOME/pets` (обычно `~/.codex/pets`). Выбор источника чатов в этом режиме не нужен.
 
@@ -40,7 +40,7 @@ bb desktop-pets status
 
 ### Установка плагина BB из ZIP
 
-1. Скачайте **bb-pets-0.7.0-macos-universal.zip** или **bb-pets-0.7.0-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
+1. Скачайте **bb-pets-0.8.0-macos-universal.zip** или **bb-pets-0.8.0-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
 2. Распакуйте ZIP в постоянную папку. BB будет загружать плагин из неё.
 3. Откройте Терминал или PowerShell в папке с `package.json` и выполните `bb plugin install .`.
 
@@ -96,7 +96,7 @@ bb plugin enable desktop-pets
 
 ## Экспериментальный режим v2-plus
 
-**По умолчанию выключен** и в плагине BB Pets, и в отдельном приложении Codex Pets. Переключатель есть в сборках из этих исходников. В архивах версии 0.7.0 по ссылкам выше его ещё нет. Если пункт отсутствует, см. раздел [Сборка](#сборка).
+**По умолчанию выключен** и в плагине BB Pets, и в отдельном приложении Codex Pets. Переключатель доступен начиная с версии 0.8.0. В выбранной папке или в составе приложения должен быть хотя бы один совместимый питомец.
 
 1. Нажмите правой кнопкой на питомца и выберите **Открыть папку питомцев**. Создайте подпапку, например `pixel`, и положите прямо в неё `pet.json` и `spritesheet.webp`. Для PNG поменяйте имя файла и в манифесте.
 2. Снова нажмите правой кнопкой на питомца и включите **v2-plus (экспериментальный режим)**. Режим переключится сразу. В меню **Питомец** останутся только совместимые питомцы. Чтобы использовать все 48 направлений взгляда, включите **Следить за курсором**.
