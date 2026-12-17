@@ -54,6 +54,7 @@ enum Command : uint32_t {
     kCommandThemeDark,
     kCommandV2Plus,
     kCommandShowDotsButton,
+    kCommandDictateInDots,
 };
 
 constexpr int kSizes[] = {80, 112, 160, 224};
@@ -118,10 +119,11 @@ bool App::Initialize() {
     callbacks.mascotClicked = [this] { ActivatePrimary(); };
     callbacks.shortcutClicked = [this](ToolbarButton button) {
         if (button == ToolbarButton::Dots && harnesses_.codex && settings_.showDotsButton) {
-            OpenCodex(L"dots");
+            if (OpenCodex(L"dots") && settings_.dictateInDots) dotsDictation_.Start();
         } else if (button == ToolbarButton::NewCodex && harnesses_.codex) {
             OpenCodex(L"threads/new");
         } else if (button == ToolbarButton::NewBB && harnesses_.bb) {
+            dotsDictation_.Cancel();
             platform_.ActivateBB();
             monitor_.NewThread();
         }
@@ -305,6 +307,7 @@ void App::OnSessionsChanged() {
         }
         if (update.harnesses && *update.harnesses != harnesses_) {
             harnesses_ = *update.harnesses;
+            if (!harnesses_.codex) dotsDictation_.Cancel();
             overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
             if (!update.sessions) RebuildNotices();
         }
@@ -385,15 +388,20 @@ void App::OnTimer(uint32_t id) {
 }
 
 void App::ActivatePrimary() {
+    dotsDictation_.Cancel();
     if (harnesses_.bb) platform_.ActivateBB();
     else OpenCodex(L"launch");
 }
 
-void App::OpenCodex(const std::wstring& route) {
-    if (!platform_.OpenCodex(route)) platform_.Alert(Text().codexUnavailable, kAppName, AlertKind::Warning);
+bool App::OpenCodex(const std::wstring& route) {
+    if (route != L"dots") dotsDictation_.Cancel();
+    if (platform_.OpenCodex(route)) return true;
+    platform_.Alert(Text().codexUnavailable, kAppName, AlertKind::Warning);
+    return false;
 }
 
 void App::OpenNotice(const Notice& notice) {
+    dotsDictation_.Cancel();
     if (notice.kind == NoticeKind::Greeting) {
         greeting_.reset();
         RebuildNotices();
@@ -431,6 +439,7 @@ void App::ShowPet() {
 }
 
 void App::HidePet() {
+    dotsDictation_.Cancel();
     overlay_.Hide();
     platform_.ShowTray(kAppName);
     monitor_.Report(false, noticeCount_, overlay_.Graphics().HasSprite());
@@ -449,6 +458,7 @@ void App::Quit() {
         return;
     }
     quitting_ = true;
+    dotsDictation_.Cancel();
     SaveNow();
     monitor_.Stop();
     platform_.HideTray();
@@ -517,6 +527,9 @@ void App::ShowContextMenu(PointI screen) {
         menu.push_back(std::move(follow));
     }
     if (harnesses_.codex) menu.push_back(Item(kCommandShowDotsButton, text.menuShowDotsButton, settings_.showDotsButton));
+    if (harnesses_.codex && settings_.showDotsButton) {
+        menu.push_back(Item(kCommandDictateInDots, text.menuDictateInDots, settings_.dictateInDots));
+    }
     menu.push_back(Item(kCommandShowActivity, text.menuShowActivity, settings_.showActivity));
     menu.push_back(Item(kCommandLookAtCursor, text.menuLookAtCursor, settings_.lookAtCursor));
     if (!settings_.muted.empty()) {
@@ -633,8 +646,15 @@ void App::ExecuteCommand(uint32_t command) {
         break;
     case kCommandShowDotsButton:
         if (!harnesses_.codex) break;
+        dotsDictation_.Cancel();
         settings_.showDotsButton = !settings_.showDotsButton;
         overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
+        ScheduleSave();
+        break;
+    case kCommandDictateInDots:
+        if (!harnesses_.codex || !settings_.showDotsButton) break;
+        dotsDictation_.Cancel();
+        settings_.dictateInDots = !settings_.dictateInDots;
         ScheduleSave();
         break;
     case kCommandLookAtCursor:

@@ -12,7 +12,7 @@ const exe = process.platform === 'win32' ? 'bb-pets.exe' : 'BBPets.app/Contents/
 const home = mkdtempSync(join(tmpdir(), 'bb-pets-test-'))
 const settingsPath = join(home, 'settings.json')
 writeFileSync(settingsPath, JSON.stringify({
-  pet: 'builtin:pip', petsFolder: 'bb', greetedPets: ['builtin:pip'], hotkey: '', showDotsButton: true,
+  pet: 'builtin:pip', petsFolder: 'bb', greetedPets: ['builtin:pip'], hotkey: '', showDotsButton: true, dictateInDots: true,
   muted: ['muted'], dismissed: [{id: 'dismissed', turn: '1'}], language: 'ru',
 }))
 const pet = spawn(resolve('bin', exe), ['--plugin'], {
@@ -84,6 +84,7 @@ try {
   assert.equal(saved.pet, 'builtin:pip')
   assert.equal(saved.v2Plus, false)
   assert.equal(saved.showDotsButton, true)
+  assert.equal(saved.dictateInDots, true)
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
   console.log('Native overlay passed: both harnesses, sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
@@ -132,6 +133,7 @@ const regular = { pet: 'codex:other', v2Plus: false, otherModePet: '' }
 const enabled = { pet: 'builtin:plus', v2Plus: true, otherModePet: 'codex:other' }
 assert.deepEqual(launch(), regular)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).showDotsButton, false)
+assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).dictateInDots, false)
 assert.deepEqual(launch({ pet: 'builtin:plus' }), regular)
 assert.deepEqual(launch({ v2Plus: true, otherModePet: regular.pet }), enabled)
 assert.deepEqual(launch(), enabled)

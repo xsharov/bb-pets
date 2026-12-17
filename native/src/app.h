@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dots_dictation.h"
 #include "monitor.h"
 #include "notices.h"
 #include "overlay.h"
@@ -44,7 +45,7 @@ private:
 
     void OpenNotice(const Notice& notice);
     void ActivatePrimary();
-    void OpenCodex(const std::wstring& route);
+    bool OpenCodex(const std::wstring& route);
     void DismissNotice(const Notice& notice);
     void SetActivityVisible(bool visible);
     void ShowPet();
@@ -63,6 +64,7 @@ private:
     Platform platform_;
     Overlay overlay_;
     SessionMonitor monitor_;
+    DotsDictation dotsDictation_;
     Harnesses harnesses_;
     std::optional<Greeting> greeting_;
     std::vector<SessionView> sessions_;

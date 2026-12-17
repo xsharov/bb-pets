@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "dots_dictation.h"
 #include "pets.h"
 #include "settings.h"
 #include "toolbar.h"
@@ -27,6 +28,13 @@ void TestToolbar() {
     constexpr Harnesses both{true, true};
     constexpr Harnesses codex{false, true};
     Check(!Settings{}.showDotsButton);
+    Check(!Settings{}.dictateInDots);
+    Check(IsDictateButton(L"Dictate") && IsDictateButton(L"Начать диктовку"));
+    Check(!IsDictateButton(L"Stop dictation") && !IsDictateButton(L"Остановить диктовку"));
+    Check(!IsDictateButton(L"Voice mode") && !IsDictateButton(L"Send"));
+    Check(HasClassToken(L"messaging-root messaging-embedded", L"messaging-embedded"));
+    Check(HasClassToken(L"layout conversation-footer visible", L"conversation-footer"));
+    Check(!HasClassToken(L"conversation-footer-placeholder", L"conversation-footer"));
     Check(ToolbarButtons({}, true) == ToolbarButtons{});
     Check(ToolbarButtons{}.Width() == 80);
     Check(ToolbarButtons(codex).ButtonAt(40) == Button::Activity);

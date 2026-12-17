@@ -24,6 +24,7 @@ struct Settings {
     int mascotWidth = 112;
     bool showActivity = true;
     bool showDotsButton = false;
+    bool dictateInDots = false;
     bool showTitles = true;
     bool lookAtCursor = true;
     std::wstring language = L"auto";

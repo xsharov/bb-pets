@@ -35,6 +35,7 @@ struct Strings {
     const wchar_t* sizeHuge;
     const wchar_t* menuShowActivity;
     const wchar_t* menuShowDotsButton;
+    const wchar_t* menuDictateInDots;
     const wchar_t* menuLookAtCursor;
     const wchar_t* menuFollowHarness;
     const wchar_t* menuOpenBB;

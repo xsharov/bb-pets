@@ -54,6 +54,8 @@ Cards from both apps share one stack. The faint **bb** or **Codex** pattern on e
 
 While following Codex, right-click the pet and check **Show Dots button**. Click the Dots icon between Codex and the stack control to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the menu item disappear. Your preference is saved.
 
+To start speaking with the same click, also check **Start dictation in Dots**. This option starts off. The pet waits up to five seconds for the Dots message field and presses **Dictate** once. Stop or cancel in Dots. The pet never sends a message or handles audio. Codex needs microphone access. On macOS, the pet also needs Accessibility access. If the pet cannot identify the focused Dots field and its dictation control, it leaves Dots open for manual input.
+
 | Compact stack | Titles hidden | Cards hidden |
 | :---: | :---: | :---: |
 | ![Pip with a BB question on top and the Codex new-chat button highlighted](docs/multi-harness-stack.png) | ![BB is working and Codex is done, with both thread titles hidden](docs/multi-harness-private.png) | ![Two new-chat buttons and a bell showing three hidden notifications](docs/multi-harness-hidden.png) |
