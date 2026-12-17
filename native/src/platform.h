@@ -67,6 +67,7 @@ public:
     void Alert(const std::wstring& text, const std::wstring& title, AlertKind kind);
     void ActivateBB();
     bool OpenCodex(const std::wstring& route);
+    bool OpenDownload(const std::wstring& url);
     bool OpenFolder(const std::wstring& path);
 
 private:

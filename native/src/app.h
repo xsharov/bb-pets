@@ -56,12 +56,15 @@ private:
 
     void ShowContextMenu(PointI screen);
     PanelModel BuildPanel() const;
+    PanelRow UpdateButton() const;
+    void UpdatePet();
     void UpdatePanel();
     void ChangeScale(int percent);
     void ShowNoticeMenu(const Notice& notice, PointI screen);
     void ShowTrayMenu();
     void ExecuteCommand(uint32_t command);
 
+    ReleaseUpdate release_;
     Settings settings_;
     PetCatalog catalog_;
     std::wstring activePetKey_;

@@ -65,7 +65,7 @@ cpSync('assets/pets', join(resources, 'pets'), { recursive: true })
 cpSync('LICENSE', join(stage, 'LICENSE'))
 mkdirSync(service, { recursive: true })
 writeFileSync(join(service, 'package.json'), '{"type":"module"}\n')
-for (const file of ['standalone.ts', 'codex.ts', 'codexLive.ts', 'codexRemote.ts', 'codexEvents.ts', 'petThread.ts']) {
+for (const file of ['standalone.ts', 'updates.ts', 'codex.ts', 'codexLive.ts', 'codexRemote.ts', 'codexEvents.ts', 'petThread.ts']) {
   cpSync(join('src', file), join(service, file))
 }
 for (const file of ['lib', 'index.js', 'wrapper.mjs', 'package.json', 'LICENSE']) {

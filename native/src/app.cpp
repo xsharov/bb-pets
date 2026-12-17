@@ -53,6 +53,7 @@ enum Command : uint32_t {
     kCommandV2Plus,
     kCommandShowDotsButton,
     kCommandDictateInDots,
+    kCommandUpdate,
 };
 
 bool Activates(uint32_t command) {
@@ -286,6 +287,10 @@ void App::OnSessionsChanged() {
         Quit();
         return;
     }
+    if (update.release) {
+        release_ = std::move(*update.release);
+        UpdatePanel();
+    }
     if constexpr (!kStandalone) {
         if (update.theme && *update.theme != settings_.theme) {
             settings_.theme = *update.theme;
@@ -485,6 +490,77 @@ void App::ChangeScale(int percent) {
     ScheduleSave();
 }
 
+PanelRow App::UpdateButton() const {
+    using Status = ReleaseUpdate::Status;
+    const auto tr = [](const wchar_t* en, const wchar_t* ru) {
+        return CurrentLanguage() == Language::Russian ? ru : en;
+    };
+    const auto version = Widen(CP_VERSION_TEXT);
+    const auto installed = Format(tr(L"Installed version {}", L"Установлена версия {}"), version);
+    PanelRow row{PanelRow::Kind::Action, tr(L"Check for updates", L"Проверить обновления"), installed, kCommandUpdate};
+    switch (release_.status) {
+    case Status::Checking:
+        row.title = tr(L"Checking for updates…", L"Ищу обновления…");
+        row.enabled = false;
+        break;
+    case Status::Available:
+        row.title = Format(tr(L"Update to {}", L"Обновить до {}"), Widen(release_.version));
+        row.description = Format(tr(L"BB will replace version {} and restart the pet.", L"BB заменит версию {} и перезапустит питомца."), version);
+        break;
+    case Status::Installing:
+        row.title = tr(L"Updating via BB…", L"Обновление через BB…");
+        row.description = tr(L"The pet will restart automatically.", L"Питомец перезапустится автоматически.");
+        row.enabled = false;
+        break;
+    case Status::Download:
+        row.title = Format(tr(L"Download version {}", L"Скачать версию {}"), Widen(release_.version));
+        row.description = kStandalone ?
+            tr(L"Download the ZIP, close the pet and replace the app.", L"Скачайте ZIP, закройте питомца и замените приложение.") :
+            tr(L"Download the ZIP and install it from the new folder.", L"Скачайте ZIP и установите плагин из новой папки.");
+        break;
+    case Status::Current:
+        row.description = Format(tr(L"Version {} is up to date.", L"Версия {} актуальна."), version);
+        break;
+    case Status::Incompatible:
+        row.description = tr(L"No compatible update. Check your BB version.", L"Нет совместимого обновления. Проверьте версию BB.");
+        break;
+    case Status::Updated:
+        row.description = tr(L"Update installed. Reopen the pet.", L"Обновление установлено. Откройте питомца снова.");
+        break;
+    case Status::Failed:
+        row.description = tr(L"Couldn’t update. Click to try again.", L"Не удалось обновить. Нажмите, чтобы повторить.");
+        break;
+    case Status::Idle:
+        break;
+    }
+    return row;
+}
+
+void App::UpdatePet() {
+    using Status = ReleaseUpdate::Status;
+    if (release_.status == Status::Checking || release_.status == Status::Installing) return;
+    if (release_.status == Status::Download) {
+        const auto version = Widen(release_.version);
+        const auto name = kStandalone ? L"codex-pets-" : L"bb-pets-";
+#if defined(_WIN32)
+        const auto suffix = L"-win-x64.zip";
+#else
+        const auto suffix = L"-macos-universal.zip";
+#endif
+        const auto url = L"https://github.com/xsharov/bb-pets/releases/download/v" + version + L"/" + name + version + suffix;
+        if (!platform_.OpenDownload(url)) release_ = {Status::Failed, {}};
+        return;
+    }
+    if (release_.status == Status::Available) {
+        SaveNow();
+        release_.status = Status::Installing;
+        monitor_.RequestUpdate(release_.version);
+    } else {
+        release_ = {Status::Checking, {}};
+        monitor_.RequestUpdate({});
+    }
+}
+
 PanelModel App::BuildPanel() const {
     const auto& text = Text();
     const auto tr = [](const wchar_t* en, const wchar_t* ru) {
@@ -577,6 +653,7 @@ PanelModel App::BuildPanel() const {
         0, false, true, {{kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"},
                          {kCommandLanguageEnglish, L"English", settings_.language == L"en"},
                          {kCommandLanguageRussian, L"Русский", settings_.language == L"ru"}}});
+    app.push_back(UpdateButton());
     if (harnesses_.bb) app.push_back({Kind::Action, text.menuOpenBB,
         tr(L"Bring BB to the front.", L"Перейти в окно BB."), kCommandOpenBB});
     if (harnesses_.codex) app.push_back({Kind::Action, text.menuOpenCodex,
@@ -642,6 +719,9 @@ void App::ExecuteCommand(uint32_t command) {
         return;
     }
     switch (command) {
+    case kCommandUpdate:
+        UpdatePet();
+        break;
     case kCommandV2Plus:
         settings_.ToggleV2Plus();
         RefreshPets();

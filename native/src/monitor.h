@@ -13,7 +13,14 @@
 
 namespace cp {
 
+struct ReleaseUpdate {
+    enum class Status { Idle, Checking, Current, Available, Installing, Updated, Download, Incompatible, Failed };
+    Status status = Status::Idle;
+    std::string version;
+};
+
 struct PetUpdate {
+    std::optional<ReleaseUpdate> release;
     std::optional<std::vector<SessionView>> sessions;
     std::optional<Harnesses> harnesses;
     std::optional<bool> visible;
@@ -29,6 +36,7 @@ public:
     void ShowTitles(bool show);
     void Stop();
     PetUpdate TakeUpdate();
+    void RequestUpdate(const std::string& target);
     void NewThread();
     void Follow(Harnesses value);
     void Open(const std::string& id);

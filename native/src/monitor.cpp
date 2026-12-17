@@ -59,6 +59,20 @@ std::vector<SessionView> DecodeThreads(const Json& threads) {
     return result;
 }
 
+ReleaseUpdate DecodeUpdate(const Json& value) {
+    using Status = ReleaseUpdate::Status;
+    const auto& status = value["status"].str();
+    if (status == "current") return {Status::Current, {}};
+    if (status == "updated") return {Status::Updated, {}};
+    if (status == "incompatible") return {Status::Incompatible, {}};
+    const auto& version = value["version"].str();
+    if (!version.empty() && version.size() <= 23 && version.find_first_not_of("0123456789.") == std::string::npos) {
+        if (status == "available") return {Status::Available, version};
+        if (status == "download") return {Status::Download, version};
+    }
+    return {Status::Failed, {}};
+}
+
 void Send(const SessionChannel& channel, const Json& message) {
     const std::string line = SerializeJson(message, false) + '\n';
 #if defined(_WIN32)
@@ -152,6 +166,7 @@ void SessionMonitor::Receive(std::string_view line) {
     const auto& theme = message["theme"].str();
     {
         std::lock_guard lock(mutex_);
+        if (message["petUpdate"].isObject()) pending_.release = DecodeUpdate(message["petUpdate"]);
         if (message["threads"].isArray()) pending_.sessions = DecodeThreads(message["threads"]);
         const auto& sources = message["harnesses"];
         if (sources["bb"].isBool() && sources["codex"].isBool()) {
@@ -179,6 +194,15 @@ PetUpdate SessionMonitor::TakeUpdate() {
 void SessionMonitor::ShowTitles(bool show) {
     Json message = Json::MakeObject();
     message.set("showTitles", Json::MakeBool(show));
+    Send(channel_, message);
+}
+
+void SessionMonitor::RequestUpdate(const std::string& target) {
+    Json request = Json::MakeObject();
+    request.set("action", Json::MakeString(target.empty() ? "check" : "install"));
+    request.set("version", Json::MakeString(target.empty() ? CP_VERSION_TEXT : target));
+    Json message = Json::MakeObject();
+    message.set("petUpdate", std::move(request));
     Send(channel_, message);
 }
 

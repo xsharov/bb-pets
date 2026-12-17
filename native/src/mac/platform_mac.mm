@@ -515,6 +515,10 @@ bool Platform::OpenCodex(const std::wstring& route) {
     return OpenAppLink([NSURL URLWithString:ToNSString(L"codex://" + route)]);
 }
 
+bool Platform::OpenDownload(const std::wstring& url) {
+    return [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:ToNSString(url)]];
+}
+
 bool Platform::OpenFolder(const std::wstring& path) {
     return [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:ToNSString(path) isDirectory:YES]];
 }

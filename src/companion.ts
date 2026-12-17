@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
+import { createUpdater } from './updates.ts'
 import { watchCodex } from './codex.ts'
 import type { DesktopBridge } from './desktopBridge.ts'
 import { bbOnly, selection, type Selection } from './harness.ts'
@@ -104,6 +105,9 @@ export async function connectOverlay(
     flush()
   }
 
+  const update = createUpdater(bb.sdk.plugins, signal, petUpdate => {
+    if (!stopping && child.stdin.writable) child.stdin.write(JSON.stringify({ petUpdate }) + '\n')
+  })
   child.on('error', err => { error = err })
   child.stdin.on('error', () => stop())
   child.stdin.on('drain', () => {
@@ -115,7 +119,9 @@ export async function connectOverlay(
     if (stopping || line.length > 1024) return
     let message
     try { message = JSON.parse(line) } catch { return }
-    if (message?.follow && saveSelection) {
+    if (message?.petUpdate) {
+      void update(message.petUpdate)
+    } else if (message?.follow && saveSelection) {
       const request = selection.safeParse(message.follow)
       if (request.success) void saveSelection(request.data).catch(() => bb.log.warn('Could not save Follow Harness.'))
     } else if (message?.newThread === true && harnesses.bb) {

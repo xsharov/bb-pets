@@ -153,7 +153,7 @@ struct Painter {
                 canvas->DrawLine(Point2F(448, y + 37), Point2F(453, y + 32), ink, 1.6f);
             } else if (row.kind == Kind::Action) {
                 Pill(Box(432, y + 17, 466, y + 51), 17, control, .26f);
-                Label(L"→", Box(432, y + 15, 466, y + 51), 19, blue, true, true);
+                Label(row.enabled ? L"→" : L"…", Box(432, y + 15, 466, y + 51), 19, blue, true, true);
             } else {
                 Pill(Box(403, y + 12, 466, y + 42), 15, ColorF(0x278fff, .15f), .25f);
                 Label(std::to_wstring(model.scale) + L"%", Box(403, y + 12, 466, y + 42), 14, blue, true, true);
