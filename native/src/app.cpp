@@ -368,7 +368,7 @@ void App::OnTimer(uint32_t id) {
         SaveNow();
         break;
     case kTopmostTimer:
-        if (overlay_.IsShown()) {
+        if (overlay_.IsShown() && !panel_.IsOpen()) {
             overlay_.Window().EnsureTopmost();
         }
         break;
@@ -423,7 +423,7 @@ void App::SetActivityVisible(bool visible) {
 }
 
 void App::ShowPet() {
-    overlay_.Show();
+    if (!overlay_.IsShown() || !panel_.IsOpen()) overlay_.Show();
     platform_.HideTray();
     monitor_.Report(true, noticeCount_, overlay_.Graphics().HasSprite());
 }
