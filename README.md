@@ -52,7 +52,7 @@ The BB plugin follows BB by default. To follow both apps, open **Settings → In
 
 Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** or the **Codex cloud**. The rightmost button controls the stack.
 
-While following Codex, right-click the pet and check **Show Dots button** to add a shortcut between Codex and the stack control. Click the three dots to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the menu item disappear. Your preference is saved.
+While following Codex, right-click the pet and check **Show Dots button**. Click the Dots icon between Codex and the stack control to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the menu item disappear. Your preference is saved.
 
 | Compact stack | Titles hidden | Cards hidden |
 | :---: | :---: | :---: |

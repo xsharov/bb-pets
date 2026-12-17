@@ -7,6 +7,8 @@
 #include "win/win_util.h"
 
 #include <shellapi.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 
 #include <cwchar>
 #include <iterator>
@@ -20,6 +22,17 @@ namespace {
 constexpr UINT kSessionsChangedMessage = WM_APP + 1;
 constexpr UINT kTrayMessage = WM_APP + 3;
 constexpr int kHotkeyId = 1;
+
+bool OpenPackagedCodex(const std::wstring& url) {
+    constexpr wchar_t appId[] = L"OpenAI.Codex_2p2nqsd0c76g0!App";
+    Microsoft::WRL::ComPtr<IApplicationActivationManager> manager;
+    if (FAILED(CoCreateInstance(CLSID_ApplicationActivationManager, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&manager)))) {
+        return false;
+    }
+    CoAllowSetForegroundWindow(manager.Get(), nullptr);
+    DWORD pid = 0;
+    return SUCCEEDED(manager->ActivateApplication(appId, url.c_str(), AO_NONE, &pid));
+}
 
 std::wstring Trim(std::wstring_view text) {
     size_t begin = 0;
@@ -353,6 +366,7 @@ void Platform::ActivateBB() {
 
 bool Platform::OpenCodex(const std::wstring& route) {
     const std::wstring url = L"codex://" + route;
+    if (route == L"dots" && OpenPackagedCodex(url)) return true;
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 }
 

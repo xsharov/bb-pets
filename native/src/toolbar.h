@@ -108,10 +108,21 @@ void TraceIcon(ToolbarIcon icon, Move move, Line line, Curve curve) {
         line(-2.5f, 2.5f);
         break;
     case ToolbarIcon::Dots:
-        for (const PointF p : {PointF{0, -4.5f}, PointF{-4.5f, 3.5f}, PointF{4.5f, 3.5f}}) {
-            move(p.x - 2.5f, p.y);
-            curve(p.x - 2.5f, p.y - 3.33f, p.x + 2.5f, p.y - 3.33f, p.x + 2.5f, p.y);
-            curve(p.x + 2.5f, p.y + 3.33f, p.x - 2.5f, p.y + 3.33f, p.x - 2.5f, p.y);
+        move(-1.3f, -8);
+        curve(0.1f, -8, 0.9f, -6.9f, 2.4f, -6.8f);
+        curve(5.5f, -6.6f, 6.7f, -5.4f, 6.7f, -2.5f);
+        curve(6.7f, -1, 8, 0.1f, 8, 1.5f);
+        curve(8, 3.6f, 6.5f, 4.2f, 5.2f, 5.2f);
+        curve(4, 6.2f, 3.6f, 8, 1.3f, 8);
+        curve(-0.1f, 8, -0.9f, 6.9f, -2.4f, 6.8f);
+        curve(-5.5f, 6.6f, -6.7f, 5.4f, -6.7f, 2.5f);
+        curve(-6.7f, 1, -8, -0.1f, -8, -1.5f);
+        curve(-8, -3.6f, -6.5f, -4.2f, -5.2f, -5.2f);
+        curve(-4, -6.2f, -3.6f, -8, -1.3f, -8);
+        for (const PointF eye : {PointF{-3, -0.8f}, PointF{2.6f, -1.75f}}) {
+            move(eye.x - 0.65f, eye.y);
+            curve(eye.x - 0.9f, eye.y - 1.4f, eye.x + 0.4f, eye.y - 1.6f, eye.x + 0.65f, eye.y);
+            curve(eye.x + 0.9f, eye.y + 1.4f, eye.x - 0.4f, eye.y + 1.6f, eye.x - 0.65f, eye.y);
         }
         break;
     case ToolbarIcon::Bell:
