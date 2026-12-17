@@ -4,7 +4,7 @@ Pip, a tiny blue courier, sits on your Mac or Windows desktop. A stack of cards 
 
 ## Multi Harness
 
-BB is selected by default. To follow both apps, open **Follow Harness** in the plugin settings or the pet menu and check **Codex** alongside **BB**. A faint wordmark identifies the source of each card only when both apps are selected.
+BB is selected by default. To follow both apps, open **Follow Harness** in the plugin settings or **Settings → Notifications** on the pet and check **Codex** alongside **BB**. A faint wordmark identifies the source of each card only when both apps are selected.
 
 Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. With one app selected, the pencil starts a chat there. Click the arrow to hide all cards and the bell to bring them back. Its count covers both apps.
 
@@ -12,8 +12,8 @@ Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. Wi
 
 - Click the paw at the bottom of the BB sidebar to hide, show or reopen the pet.
 - Hover over the stack to see up to four threads. Scroll for more.
-- Right-click the pet to choose a pet from your BB, Codex or Claude collection, change its size or switch languages.
-- Check **v2-plus (experimental)** to try the included Ardelia or add your own [24-frame pet](https://github.com/xsharov/bb-pets/blob/master/docs/v2-plus.md). Turn it off to return to your regular pet. Each mode remembers its own selection.
+- Right-click the pet and open **Settings** to choose a BB, Codex or Claude pet, adjust the scale from 50% to 200% or switch languages.
+- Turn on **Smooth animation** under **Pet** to try the included Ardelia or add your own [24-frame pet](https://github.com/xsharov/bb-pets/blob/master/docs/v2-plus.md). Turn it off to return to your regular pet. Each mode remembers its own selection.
 - Drag your pet to move it. Hold Option on Mac or Alt on Windows as you release to snap to an edge.
 - Press Control+Option+P on Mac or Ctrl+Alt+P on Windows to hide or show the pet. Hide thread titles in the plugin settings before sharing your screen.
 

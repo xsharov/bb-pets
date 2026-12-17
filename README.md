@@ -8,7 +8,7 @@ Follow [BB](https://github.com/get-bb/bb) and local or remote Codex threads in t
   <img src="docs/harnesses.png" alt="Pip with sample BB and Codex cards and two new-chat buttons in light and dark mode" width="90%">
 </p>
 
-BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus mode](#experimental-v2-plus-mode). You can also use your own Codex pet. The screenshots show sample threads on Windows.
+BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus mode](#smooth-animation-v2-plus). You can also use your own Codex pet. The screenshots show sample threads on Windows.
 
 ## Install
 
@@ -19,9 +19,9 @@ Use **Codex Pets** for local and remote Codex threads in the ChatGPT desktop app
 - **Windows x64** · Extract [codex-pets-0.9.4-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.4/codex-pets-0.9.4-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
 - **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.4-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.4/codex-pets-0.9.4-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
 
-Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
+Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet and open **Settings → Notifications** for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
 
-Choose **Close pet** before updating the app. Settings are kept separately in `%APPDATA%\CodexPets\settings.json` on Windows or `~/Library/Application Support/CodexPets/settings.json` on macOS. To avoid duplicate notifications, follow Codex in only one copy. The Windows executable is unsigned. The Mac app is signed ad hoc and has not been notarized by Apple.
+Choose **Close split** before updating the app. Settings are kept separately in `%APPDATA%\CodexPets\settings.json` on Windows or `~/Library/Application Support/CodexPets/settings.json` on macOS. To avoid duplicate notifications, follow Codex in only one copy. The Windows executable is unsigned. The Mac app is signed ad hoc and has not been notarized by Apple.
 
 ### BB Pets plugin
 
@@ -50,17 +50,17 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 Install or update BB Pets on both the built-in server and each remote server you use. Start with the built-in server, then choose a custom address or BB Connect in **Desktop Settings → Server**. Your local pet replaces its BB cards with the selected server’s current threads. Switching BB servers leaves Codex cards unchanged. The paw controls the pet on this computer, and a remote BB card opens in this BB Desktop session.
 
-If BB starts directly on a remote server and the pet is unavailable, select the built-in server once to start its plugin, then switch back. To change Follow Harness, right-click the local pet. A remote title appears only when both servers allow titles.
+If BB starts directly on a remote server and the pet is unavailable, select the built-in server once to start its plugin, then switch back. To change which apps you follow, right-click the local pet and open **Settings → Notifications**. A remote title appears only when both servers allow titles.
 
 The local plugin checks BB Desktop’s `server-target.json` and accepts a WebSocket connection on `127.0.0.1:47386` only from the selected remote origin. The signed-in BB window sends notification metadata through this connection. The plugin does not copy session cookies or sign in separately.
 
 ## Multi Harness
 
-The BB plugin follows BB by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Follow Harness**. Changes take effect immediately.
+The BB plugin follows BB by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Settings → Notifications**. Changes take effect immediately.
 
 Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** or the **Codex cloud**. The rightmost button controls the stack.
 
-While following Codex, right-click the pet and check **Show Dots button**. Click the Dots icon between Codex and the stack control to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the menu item disappear. Your preference is saved.
+While following Codex, open **Settings → Notifications** on the pet and turn on **Show Dots button**. Click the Dots icon between Codex and the stack control to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the setting disappear. Your preference is saved.
 
 To start speaking with the same click, also check **Start dictation in Dots**. This option starts off. The pet waits up to five seconds for the Dots message field and presses **Dictate** once. Stop or cancel in Dots. The pet never sends a message or handles audio. Codex needs microphone access. On macOS, the pet also needs Accessibility access. If the pet cannot identify the focused Dots field and its dictation control, it leaves Dots open for manual input.
 
@@ -85,16 +85,18 @@ Click the **paw** at the bottom of the BB sidebar to hide or show the pet. It al
 | Click the pet | Bring BB forward, or open Codex if it is the only selection |
 | Drag the pet | Move it and remember its position on this monitor |
 | Release while holding Alt or Option | Snap to a corner or the middle of a screen edge |
-| Right-click the pet | Select a pet, folder, size or language, toggle activity and cursor tracking, or unmute threads |
+| Right-click the pet | Choose **Settings** to configure your pet or **Close split** to close it |
 | Control+Option+P on Mac or Ctrl+Alt+P on Windows | Hide or show the pet if the shortcut is available. You can also restore it from the menu bar or system tray |
 
 Blue means work in progress, orange means input or a host connection is needed, red means a failure, and green means an unread result. Reading a result clears its card. Error notifications expire after an hour and completed results after seven days. The desktop menu supports English and Russian.
 
 ## Pets and settings
 
+In **Settings → Pet**, drag **Scale** from 50% to 200% to resize the pet. The cards stay the same size. 100% matches the previous Medium preset. Changes apply immediately. **Notifications** controls activity cards and Dots. **General** includes language, app shortcuts and **Hide pet**.
+
 Both editions read the selected pet and size from Codex on first launch when available. In normal mode, the **Pet** menu lists v1 (8×9), v2 (8×11) and the bundled Pip. The two extra v2 rows provide 16 cursor directions. Each custom pet lives in a separate folder with `pet.json` and a PNG or WebP sheet.
 
-**Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. The pet menu manages the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
+**Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. Open **Settings** on the pet for the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.
 
 ```sh
 bb desktop-pets status
@@ -106,13 +108,13 @@ bb plugin enable desktop-pets
 
 Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP installation, extract the next release to a new folder and run `bb plugin install .` there. To remove the plugin and its settings, run `bb plugin remove desktop-pets`. The extracted folder remains on disk.
 
-## Experimental v2-plus mode
+## Smooth animation (v2-plus)
 
 **Off by default** in both BB Pets and standalone Codex Pets. Version 0.8.1 includes **Ardelia** as the first v2-plus pet. You can try the mode immediately, even with a regular pet selected.
 
-1. Right-click your current pet and check **v2-plus (experimental)**. The app reloads the list for that mode and selects Ardelia on first use.
+1. Right-click your pet, open **Settings → Pet** and turn on **Smooth animation**. The app reloads the list for that mode and selects Ardelia on first use.
 2. Open **Pet** to choose another compatible pet. Enable **Follow the cursor** to use the 48 gaze poses.
-3. Uncheck the same item to return to your regular pet. Each mode remembers its pet and folder across restarts. If the saved pet is missing or cannot load, the app picks the first available pet in the new list.
+3. Turn off **Smooth animation** to return to your regular pet. Each mode remembers its pet and folder across restarts. If the saved pet is missing or cannot load, the app picks the first available pet in the new list.
 
 To add your own pet, choose **Open pets folder**, create a subfolder such as `pixel` and put `pet.json` and `spritesheet.webp` inside it. For PNG, change the file name in the manifest too.
 
@@ -143,7 +145,7 @@ Use one transparent **24×11** sheet, normally **4608×2288 px** with **192×208
 
 Each animation uses **24 frames in 3 seconds** (8 fps, 125 ms per frame). `animationDurationMs` sets the duration of all nine rows together, from 400 to 10000 ms. It defaults to 3000. Each action plays once, then idle loops at the same rate. Gaze uses one still per direction, clockwise from up in 7.5° steps. Right is `look-12`, down is `look-24`, left is `look-36`. See the [complete angle table and offline preview](docs/v2-plus.md).
 
-**If a pet is missing**, check the folder, file name, image dimensions and WebP support. The app detects compatible sheets by size even without the version field. Marking an 8-column sheet as v2-plus cannot convert it. A matching `spritesheet.png` can serve as a fallback. If no sheet loads, the selected mode stays active with a placeholder. Add a compatible pet and reopen the menu to refresh the list.
+**If a pet is missing**, check the folder, file name, image dimensions and WebP support. The app detects compatible sheets by size even without the version field. Marking an 8-column sheet as v2-plus cannot convert it. A matching `spritesheet.png` can serve as a fallback. If no sheet loads, the selected mode stays active with a placeholder. Add a compatible pet and reopen **Settings** to refresh the list.
 
 ## How it works
 

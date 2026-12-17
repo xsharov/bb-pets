@@ -1,12 +1,12 @@
 # v2-plus
 
-**Включение.** Нажмите правой кнопкой на любого питомца и выберите **v2-plus (экспериментальный режим)**. При первом включении появится встроенная Ardelia. Чтобы вернуться к v1/v2, снимите галочку. Для каждого режима сохраняются свой питомец и папка. Свои листы можно добавить через **Открыть папку питомцев**.
+**Включение.** Нажмите правой кнопкой на любого питомца и откройте **Настройки → Питомец → Плавная анимация**. При первом включении появится встроенная Ardelia. Чтобы вернуться к v1/v2, выключите режим. Для каждого режима сохраняются свой питомец и папка. Свои листы можно добавить через **Открыть папку питомцев**.
 
-**Enable the mode.** Right-click any pet and check **v2-plus (experimental)** to try the bundled Ardelia. Uncheck it to return to v1/v2. Each mode remembers its own pet and folder. Choose **Open pets folder** to add your own sheets.
+**Enable the mode.** Right-click any pet and turn on **Settings → Pet → Smooth animation** to try the bundled Ardelia. Turn it off to return to v1/v2. Each mode remembers its own pet and folder. Choose **Open pets folder** to add your own sheets.
 
-**Русский.** Экспериментальный формат BB Pets. Сохраните прозрачный PNG или WebP размером **4608 × 2288 пикселей** рядом с `pet.json`. Сетка состоит из **24 столбцов и 11 строк** без полей и промежутков. Размер ячейки **192 × 208 пикселей**. При масштабировании сохраняйте пропорции ячейки 12∶13 и целое число пикселей. Строки и столбцы нумеруются с нуля, начиная с левого верхнего угла.
+**Русский.** Сохраните прозрачный PNG или WebP размером **4608 × 2288 пикселей** рядом с `pet.json`. Сетка состоит из **24 столбцов и 11 строк** без полей и промежутков. Размер ячейки **192 × 208 пикселей**. При масштабировании сохраняйте пропорции ячейки 12∶13 и целое число пикселей. Строки и столбцы нумеруются с нуля, начиная с левого верхнего угла.
 
-**English.** This experimental BB Pets format uses a transparent **4608 × 2288 px** PNG or WebP next to `pet.json`. Pack **24 columns and 11 rows** of **192 × 208 px** cells with no padding or gaps. Scaled sheets must keep the 12∶13 cell aspect ratio and whole pixel dimensions. Rows and columns start at zero in the upper left.
+**English.** This BB Pets format uses a transparent **4608 × 2288 px** PNG or WebP next to `pet.json`. Pack **24 columns and 11 rows** of **192 × 208 px** cells with no padding or gaps. Scaled sheets must keep the 12∶13 cell aspect ratio and whole pixel dimensions. Rows and columns start at zero in the upper left.
 
 ## `pet.json`
 
