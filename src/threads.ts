@@ -3,7 +3,10 @@ import { threadTitle, type PetThread } from './petThread.ts'
 
 export type { PetThread } from './petThread.ts'
 
-type Thread = Awaited<ReturnType<BbPluginApi['sdk']['threads']['list']>>[number]
+type ThreadSdk = Pick<BbPluginApi['sdk'], 'subscribe'> & {
+  threads: Pick<BbPluginApi['sdk']['threads'], 'list'>
+}
+type Thread = Awaited<ReturnType<ThreadSdk['threads']['list']>>[number]
 type State = Pick<PetThread, 'status' | 'activity'>
 
 function state(row: Thread): State | undefined {
@@ -52,7 +55,8 @@ const relevantChanges = new Set([
 const relevantEvents = new Set(['client/turn/requested', 'turn/started', 'turn/completed', 'system/thread/interrupted', 'client/turn/rejected'])
 const limit = 100
 
-export function watchThreads(bb: BbPluginApi, signal: AbortSignal, publish: (threads: PetThread[]) => void): () => void {
+export function watchThreads(bb: { sdk: ThreadSdk, log: Pick<BbPluginApi['log'], 'warn'> }, signal: AbortSignal,
+  publish: (threads: PetThread[]) => void): () => void {
   if (signal.aborted) return () => {}
   let current = new Map<string, PetThread>()
   let lastSnapshot: string | undefined

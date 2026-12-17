@@ -3,22 +3,12 @@ import { fileURLToPath } from 'node:url'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 import { z } from 'zod'
 import { connectOverlay, startOverlay, type Companion } from './companion.ts'
+import { startDesktopBridge } from './desktopBridge.ts'
 import { bbOnly, harnessRpc, selection, type Selection } from './harness.ts'
 
 export default function plugin(bb: BbPluginApi) {
   const binary = process.platform === 'win32' ? '../bin/bb-pets.exe'
     : process.platform === 'darwin' ? '../bin/BBPets.app/Contents/MacOS/BBPets' : undefined
-  if (!binary) {
-    bb.status.needsConfiguration('BB Pets requires a local BB server on Windows or macOS.')
-    return
-  }
-  const executable = fileURLToPath(new URL(binary, import.meta.url))
-  const builtins = fileURLToPath(new URL('../assets/pets', import.meta.url))
-  if (!existsSync(executable)) {
-    bb.status.needsConfiguration('Native companion missing. Run npm run build or install the archive for your platform.')
-    return
-  }
-
   const settings = bb.settings.define({
     showTitles: { type: 'boolean', label: 'Show thread titles on the desktop', default: true },
     theme: {
@@ -42,39 +32,53 @@ export default function plugin(bb: BbPluginApi) {
     return value
   }
 
+  function togglePet() {
+    if (pet) pet.toggle()
+    else if (restart) restart()
+    else throw new Error('BB Pets is starting. Try again shortly.')
+    return null
+  }
+
   bb.rpc.register({ ...harnessRpc, togglePet: { input: z.null(), output: z.null() } }, {
-    getHarnesses,
-    setHarnesses,
-    togglePet() {
-      if (pet) pet.toggle()
-      else if (restart) restart()
-      else throw new Error('BB Pets is starting. Try again shortly.')
-      return null
-    },
+    getHarnesses, setHarnesses, togglePet,
   })
+
+  if (!binary) return
+  const executable = fileURLToPath(new URL(binary, import.meta.url))
+  const builtins = fileURLToPath(new URL('../assets/pets', import.meta.url))
+  if (!existsSync(executable)) {
+    bb.status.needsConfiguration('Native companion missing. Run npm run build or install the archive for your platform.')
+    return
+  }
 
   bb.background.service('companion', {
     async start(signal) {
       const directory = bb.storage.experimental_directory()
-      while (!signal.aborted) {
-        const [options, harnesses] = await Promise.all([settings.get(), getHarnesses()])
-        if (signal.aborted) return
-        const child = startOverlay(executable, builtins, directory)
-        try {
-          await connectOverlay(bb, child, signal, options, current => { pet = current }, harnesses, setHarnesses)
-        } finally {
-          pet = undefined
-        }
-        if (signal.aborted) return
-        await new Promise<void>(resolve => {
-          const resume = () => {
-            signal.removeEventListener('abort', resume)
-            restart = undefined
-            resolve()
+      const desktop = startDesktopBridge(togglePet, message => bb.log.warn(message))
+      try {
+        while (!signal.aborted) {
+          const [options, harnesses] = await Promise.all([settings.get(), getHarnesses()])
+          if (signal.aborted) return
+          const child = startOverlay(executable, builtins, directory)
+          try {
+            await connectOverlay(bb, child, signal, options, current => { pet = current },
+              harnesses, setHarnesses, { desktop })
+          } finally {
+            pet = undefined
           }
-          restart = resume
-          signal.addEventListener('abort', resume, { once: true })
-        })
+          if (signal.aborted) return
+          await new Promise<void>(resolve => {
+            const resume = () => {
+              signal.removeEventListener('abort', resume)
+              restart = undefined
+              resolve()
+            }
+            restart = resume
+            signal.addEventListener('abort', resume, { once: true })
+          })
+        }
+      } finally {
+        desktop.close()
       }
     },
   })

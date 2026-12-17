@@ -25,7 +25,7 @@ Choose **Close pet** before updating the app. Settings are kept separately in `%
 
 ### BB Pets plugin
 
-Use BB Desktop 0.52.0 or later on **macOS 13 or later** (Apple Silicon or Intel) or **Windows 10 or 11 x64**. The companion runs on the computer hosting the BB server, so it needs an interactive desktop there.
+Use BB Desktop 0.52.0 or later on **macOS 13 or later** (Apple Silicon or Intel) or **Windows 10 or 11 x64**. Enable BB Pets on the built-in server of the computer where you want the pet.
 
 With Git available to BB, look for **BB Pets** by **xsharov** in [BB Community](https://getbb.app/marketplace/desktop-pets) or run `bb plugin install desktop-pets@bb-community`. For a direct GitHub install, use Terminal on macOS or PowerShell on Windows.
 
@@ -45,6 +45,14 @@ Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub 
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
 BB starts the pet automatically and stops it when you disable the plugin. On macOS, leave `BBPets.app` in the plugin’s `bin` folder. BB launches it and sends thread updates over standard input. The Mac app is signed ad hoc and has not been notarized by Apple. The Windows executable is unsigned. Neither ZIP requires a separate runtime or build tools.
+
+## Switching BB servers
+
+Install or update BB Pets on both the built-in server and each remote server you use. Start with the built-in server, then choose a custom address or BB Connect in **Desktop Settings → Server**. Your local pet replaces its BB cards with the selected server’s current threads. Codex stays local. The paw controls the pet on this computer, and a remote card opens in this BB Desktop session.
+
+If BB starts directly on a remote server and the pet is unavailable, select the built-in server once to start its plugin, then switch back. To change Follow Harness, right-click the local pet. A remote title appears only when both servers allow titles.
+
+The local plugin checks BB Desktop’s `server-target.json` and accepts a WebSocket connection on `127.0.0.1:47386` only from the selected remote origin. The signed-in BB window sends notification metadata through this connection. The plugin does not copy session cookies or sign in separately.
 
 ## Multi Harness
 

@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 import { watchCodex } from './codex.ts'
+import type { DesktopBridge } from './desktopBridge.ts'
 import { bbOnly, selection, type Selection } from './harness.ts'
 import { watchThreads, type PetThread } from './threads.ts'
 
@@ -31,8 +32,10 @@ export async function connectOverlay(
   attach: (pet: Companion) => void,
   harnesses: Selection = bbOnly,
   saveSelection?: (value: Selection) => Promise<Selection>,
-  startCodex = watchCodex,
+  { startCodex = watchCodex, desktop }: { startCodex?: typeof watchCodex, desktop?: DesktopBridge } = {},
 ) {
+  let remote = false
+  let unlisten: (() => void) | undefined
   let bbThreads: PetThread[] = []
   let codexThreads: PetThread[] = []
   let stopBB: (() => void) | undefined
@@ -75,15 +78,17 @@ export async function connectOverlay(
   function follow(value: Selection, reloadTitles = false) {
     if (stopping) return
     harnesses = value
-    if (!value.bb) {
+    if (!value.bb || (reloadTitles && remote)) {
       stopBB?.()
       stopBB = undefined
       bbThreads = []
-    } else {
-      stopBB ??= watchThreads(bb, signal, next => {
+    }
+    if (value.bb && !stopBB) {
+      const publish = (next: PetThread[]) => {
         bbThreads = next
         flush()
-      })
+      }
+      stopBB = remote && desktop ? desktop.watchRemote(options.showTitles, publish) : watchThreads(bb, signal, publish)
     }
     if (!value.codex || reloadTitles) {
       stopCodex?.()
@@ -114,8 +119,10 @@ export async function connectOverlay(
       const request = selection.safeParse(message.follow)
       if (request.success) void saveSelection(request.data).catch(() => bb.log.warn('Could not save Follow Harness.'))
     } else if (message?.newThread === true && harnesses.bb) {
-      bb.realtime.publish('new-thread', null)
+      if (remote) desktop?.navigate()
+      else bb.realtime.publish('new-thread', null)
     } else if (typeof message?.open === 'string' && bbThreads.some(row => row.id === message.open)) {
+      if (remote) return desktop?.navigate(message.open)
       void bb.sdk.threads.open({ threadId: message.open, file: null })
         .then(({ delivered }) => {
           if (!delivered && !stopping) bb.log.warn('No BB client is connected to open the thread.')
@@ -150,7 +157,15 @@ export async function connectOverlay(
           flush()
         },
       })
-      follow(harnesses)
+      if (desktop) {
+        unlisten = desktop.listen(active => {
+          stopBB?.()
+          stopBB = undefined
+          bbThreads = []
+          remote = active
+          follow(harnesses)
+        })
+      } else follow(harnesses)
     }
     const code = await closed
     if (signal.aborted) return
@@ -158,6 +173,7 @@ export async function connectOverlay(
     if (code !== 0) throw new Error('BB Pets exited unexpectedly (' + code + ')')
   } finally {
     signal.removeEventListener('abort', stop)
+    unlisten?.()
     stopBB?.()
     stopCodex?.()
     lines.close()

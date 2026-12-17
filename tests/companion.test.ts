@@ -1,15 +1,23 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EventEmitter } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { PassThrough } from 'node:stream'
-import { setImmediate } from 'node:timers/promises'
+import { setImmediate, setTimeout as delay } from 'node:timers/promises'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createServer } from 'node:net'
+import { WebSocket as Socket } from 'ws'
+import { bridgePath } from '../src/bridgeAddress.ts'
+import { startDesktopBridge, type DesktopBridge } from '../src/desktopBridge.ts'
+import { connectDesktop } from '../src/desktopClient.ts'
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
 import { connectOverlay, type Companion } from '../src/companion.ts'
 import type { watchCodex } from '../src/codex.ts'
 import type { Selection } from '../src/harness.ts'
 
-function fixture(startCodex?: typeof watchCodex) {
+function fixture(startCodex?: typeof watchCodex, desktop?: DesktopBridge) {
   const calls: unknown[] = []
   const signals: unknown[] = []
   const warnings: string[] = []
@@ -52,7 +60,7 @@ function fixture(startCodex?: typeof watchCodex) {
       saved.push(value)
       pet.follow(value)
       return value
-    }, startCodex)
+    }, { startCodex, desktop })
   return { calls, signals, warnings, child, controller, done, messages, pet, saved, listeners: () => listeners }
 }
 
@@ -158,4 +166,117 @@ test('the footer delegates toggling to the native window and preserves queued cl
   assert.equal(last(), true)
   f.controller.abort()
   await f.done
+})
+
+async function until(condition: () => boolean) {
+  for (let i = 0; i < 200; i++) {
+    if (condition()) return
+    await delay(15)
+  }
+  assert.fail('Timed out waiting for ' + condition)
+}
+
+test('BB Desktop switches local → custom → Connect → local and keeps the pet and Codex here', async t => {
+  const local = createServer().listen(0, '127.0.0.1')
+  await once(local, 'listening')
+  const address = local.address()
+  assert.ok(address && typeof address !== 'string')
+  local.close()
+  await once(local, 'close')
+  const dir = mkdtempSync(join(tmpdir(), 'bb-pets-desktop-'))
+  const file = join(dir, 'server-target.json')
+  const url = 'ws://127.0.0.1:' + address.port + bridgePath
+  const warnings: string[] = []
+  const desktop = startDesktopBridge(() => f.pet.toggle(), line => warnings.push(line), file, address.port)
+  const f = fixture((titles, send) => {
+    send([{ harness: 'codex', id: 'local-codex', title: '', status: 'running', turnKey: '1', resumeKey: '1', updatedAtMs: 1 }])
+    return () => {}
+  }, desktop)
+  const connections: ReturnType<typeof connectDesktop>[] = []
+  t.after(async () => {
+    for (const client of connections) client.close()
+    f.controller.abort()
+    await f.done
+    desktop.close()
+    rmSync(dir, { recursive: true })
+  })
+  const last = () => JSON.parse(f.messages.at(-1)!)
+  const bb = () => last().threads.find((row: { harness: string }) => row.harness === 'bb')
+  const navigated: unknown[] = []
+  let listeners = 0
+  let change: (() => void) | undefined
+  let waiting = false
+  function remote(origin: string, title: string, titles = true) {
+    const sdk = {
+      threads: { list: async () => [{
+        id: 'thread-1', title, status: 'active', activity: {}, runtime: {}, hasPendingInteraction: waiting,
+        createdAt: 1, updatedAt: 2, statusChangedAt: 2, latestAttentionAt: 0,
+      }] },
+      subscribe({ event, callback }: { event: string, callback: (data: unknown) => void }) {
+        listeners++
+        if (event === 'thread:changed') change = () => callback({ id: 'thread-1', changes: ['status-changed'] })
+        return () => listeners--
+      },
+    } as unknown as Parameters<typeof connectDesktop>[0]
+    const client = connectDesktop(sdk, {
+      toThread: id => navigated.push(id), toCompose: args => navigated.push(args),
+    }, titles, () => {
+      const socket = new Socket(url, { origin })
+      socket.on('error', () => {})
+      return socket as unknown as WebSocket
+    })
+    connections.push(client)
+    return client
+  }
+  f.pet.follow({ bb: true, codex: true })
+  await until(() => bb()?.id === 'thread-1')
+  const first = 'https://one.example'
+  writeFileSync(file, JSON.stringify({ target: 'custom', customServerUrl: first + '/' }))
+  await until(() => f.listeners() === 0)
+  assert.deepEqual(last().threads.map((row: { id: string }) => row.id), ['local-codex'])
+  const wrong = new Socket(url, { origin: 'https://one.example.attacker.invalid' })
+  const [rejected] = await once(wrong, 'error')
+  assert.match(rejected.message, /401/)
+  const client = remote(first, 'First remote')
+  await until(() => bb()?.status === 'running')
+  const id = bb().id
+  assert.match(id, /^remote:/)
+  assert.equal(bb().title, '')
+  assert.ok(!f.messages.join('').includes('First remote'))
+  assert.equal(await client.toggle(), true)
+  assert.equal(last().visible, 'toggle')
+  f.child.stdout.write(JSON.stringify({ open: id }) + '\n{"newThread":true}\n')
+  await until(() => navigated.length === 2)
+  assert.deepEqual(navigated, ['thread-1', { focusPrompt: true }])
+  assert.deepEqual(f.calls, [])
+  assert.deepEqual(f.signals, [])
+  waiting = true
+  change!()
+  await until(() => bb()?.status === 'waiting')
+  f.pet.configure({ theme: 'auto', showTitles: true })
+  await until(() => bb()?.title === 'First remote')
+  f.pet.follow({ bb: false, codex: true })
+  await until(() => listeners === 0)
+  assert.equal(bb(), undefined)
+  f.pet.follow({ bb: true, codex: true })
+  await until(() => bb()?.id === id)
+  const second = 'https://two.example'
+  writeFileSync(file, JSON.stringify({ target: 'connect', connectServer: { url: second } }))
+  await until(() => !bb() && !listeners)
+  client.close()
+  const next = remote(second, 'Second remote', false)
+  await until(() => bb()?.status === 'waiting')
+  assert.notEqual(bb().id, id)
+  assert.equal(bb().title, '')
+  f.child.stdout.write(JSON.stringify({ open: id }) + '\n')
+  next.close()
+  await until(() => !bb() && !listeners)
+  assert.equal(f.listeners(), 0)
+  assert.equal(last().threads.length, 1)
+  assert.equal(navigated.length, 2)
+  writeFileSync(file, JSON.stringify({ target: 'builtin', customServerUrl: first }))
+  await until(() => bb()?.id === 'thread-1')
+  assert.equal(last().threads.length, 2)
+  assert.equal(f.listeners(), 2)
+  assert.deepEqual(warnings, [])
 })

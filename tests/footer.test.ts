@@ -26,7 +26,9 @@ test('Follow Harness is a settings row that accepts only the three supported sel
 
 type FooterContext = Parameters<ExperimentalSidebarFooterActionRegistration['onActivate']>[0]
 
-test('the sidebar paw calls the pet service without sending any thread data', async () => {
+test('the sidebar paw calls the built-in service without sending any thread data', async t => {
+  Object.assign(globalThis, { location: new URL('http://127.0.0.1:38886') })
+  t.after(() => { Reflect.deleteProperty(globalThis, 'location') })
   const buttons: ExperimentalSidebarFooterActionRegistration[] = []
   app.setup({
     slots: { experimental_appOverlay() {}, settingsSection() {} },
@@ -47,4 +49,25 @@ test('the sidebar paw calls the pet service without sending any thread data', as
   }
   await paw.onActivate({ sdk: { plugins: { callRpc } } } as FooterContext)
   assert.deepEqual(calls, [{ pluginId: id, method: 'togglePet', input: null }])
+})
+
+test('a remote paw never falls back to toggling the server computer when the local pet is offline', async t => {
+  const errors: unknown[] = []
+  Object.assign(globalThis, {
+    location: new URL('https://remote.example'),
+    bbDesktop: {},
+    __bbPluginRuntime: { pluginSdkApp: { experimental_showErrorToast: (toast: unknown) => errors.push(toast) } },
+  })
+  t.after(() => {
+    for (const key of ['location', 'bbDesktop', '__bbPluginRuntime']) Reflect.deleteProperty(globalThis, key)
+  })
+  let paw!: ExperimentalSidebarFooterActionRegistration
+  app.setup({
+    slots: { experimental_appOverlay() {}, settingsSection() {} },
+    experimental_sidebarFooter: { register(item: ExperimentalSidebarFooterActionRegistration) { paw = item } },
+  } as unknown as PluginAppBuilder)
+  let calls = 0
+  await paw.onActivate({ sdk: { plugins: { callRpc: () => { calls++ } } } } as unknown as FooterContext)
+  assert.equal(calls, 0)
+  assert.equal(errors.length, 1)
 })

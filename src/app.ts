@@ -1,14 +1,25 @@
 import {
-  definePluginApp, experimental_showErrorToast, experimental_useRpcMutation, experimental_useRpcQuery,
-  useBbNavigate, useRealtime,
+  definePluginApp, experimental_showErrorToast, experimental_useServers, experimental_useRpcMutation, experimental_useRpcQuery,
+  useBbNavigate, useRealtime, useSdk, useSettings,
 } from '@get-bb/plugin-sdk/app'
-import { createElement as h } from 'react'
+import { createElement as h, useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { harnessRpc, type Selection } from './harness.ts'
+import { connectDesktop, loopbackPage } from './desktopClient.ts'
 
 const russian = globalThis.navigator?.language?.startsWith('ru')
 
 function FollowHarness() {
+  const servers = experimental_useServers()
+  if (servers && !servers.servers.some(server => server.active && server.kind === 'local')) {
+    return h('span', null, russian
+      ? 'Выберите приложения в меню «Следить за чатами» по правому клику на местном питомце.'
+      : 'Right-click your local pet and choose Follow Harness to select apps.')
+  }
+  return h(HarnessOptions)
+}
+
+function HarnessOptions() {
   const query = experimental_useRpcQuery({ contract: harnessRpc, method: 'getHarnesses', input: null })
   const write = experimental_useRpcMutation({
     contract: harnessRpc, method: 'setHarnesses',
@@ -33,14 +44,37 @@ function FollowHarness() {
   option('bb', 'BB', current), option('codex', 'Codex', current))
 }
 
-function NewThreadListener() {
+let localPet: ReturnType<typeof connectDesktop> | 'local' | undefined
+
+function DesktopListener() {
   const navigate = useBbNavigate()
-  useRealtime('new-thread', () => navigate.toCompose({ focusPrompt: true }))
+  const navigation = useRef(navigate)
+  navigation.current = navigate
+  const sdk = useSdk()
+  const titles = useSettings().values?.showTitles === true
+  const servers = experimental_useServers()
+  const active = servers?.servers.find(server => server.active)
+  const local = servers ? active?.kind === 'local' : loopbackPage()
+  const remote = !local && !!active && active.origin === globalThis.location.origin
+  useRealtime('new-thread', () => {
+    if (local) navigate.toCompose({ focusPrompt: true })
+  })
+  useEffect(() => {
+    const connection = remote ? connectDesktop(sdk, {
+      toThread: id => navigation.current.toThread(id),
+      toCompose: options => navigation.current.toCompose(options),
+    }, titles) : undefined
+    localPet = local ? 'local' : connection
+    return () => {
+      connection?.close()
+      localPet = undefined
+    }
+  }, [sdk, titles, remote, local])
   return null
 }
 
 export default definePluginApp(app => {
-  app.slots.experimental_appOverlay({ id: 'new-thread', component: NewThreadListener })
+  app.slots.experimental_appOverlay({ id: 'new-thread', component: DesktopListener })
   app.slots.settingsSection({ id: 'follow-harness', component: FollowHarness })
   app.experimental_sidebarFooter.register({
     id: 'toggle-pet',
@@ -49,6 +83,13 @@ export default definePluginApp(app => {
     label: russian ? 'Показать или скрыть питомца BB' : 'Show or hide BB Pets',
     async onActivate({ sdk }) {
       try {
+        const pet = localPet ?? (!('bbDesktop' in globalThis) && loopbackPage() ? 'local' : undefined)
+        if (pet !== 'local') {
+          if (await pet?.toggle()) return
+          throw new Error(russian
+            ? 'Нет связи с локальным питомцем. В BB Desktop выберите встроенный сервер, включите BB Pets и вернитесь на удалённый сервер.'
+            : 'Local pet unavailable. In BB Desktop, select the built-in server, enable BB Pets, then switch back.')
+        }
         await sdk.plugins.callRpc({ pluginId: 'desktop-pets', method: 'togglePet', input: null, outputSchema: z.null() })
       } catch (error) {
         experimental_showErrorToast({
