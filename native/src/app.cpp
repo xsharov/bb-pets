@@ -328,7 +328,8 @@ void App::OnSessionsChanged() {
             });
             if (prior == sessions_.end()) continue;
             for (const auto& next : *update.sessions) {
-                if (next.harness == prior->harness && next.sessionId == prior->sessionId && next.turnKey == prior->turnKey && next.resumeKey != key) {
+                if (next.harness == prior->harness && next.sessionId == prior->sessionId && next.hostId == prior->hostId &&
+                    next.turnKey == prior->turnKey && next.resumeKey != key) {
                     key = next.resumeKey;
                     ScheduleSave();
                     break;
@@ -409,7 +410,7 @@ void App::OpenNotice(const Notice& notice) {
         return;
     }
     if (notice.harness == Harness::Codex && harnesses_.codex) {
-        OpenCodex(L"threads/" + Widen(notice.threadId));
+        OpenCodex(Widen(CodexThreadRoute(notice.threadId, notice.hostId)));
     } else if (notice.harness == Harness::BB && harnesses_.bb) {
         platform_.ActivateBB();
         monitor_.Open(notice.threadId);

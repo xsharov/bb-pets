@@ -11,9 +11,11 @@ import { png } from '../tools/png.mjs'
 const exe = process.platform === 'win32' ? 'bb-pets.exe' : 'BBPets.app/Contents/MacOS/BBPets'
 const home = mkdtempSync(join(tmpdir(), 'bb-pets-test-'))
 const settingsPath = join(home, 'settings.json')
+const id = '01980932-c845-7123-abcd-000000000001'
 writeFileSync(settingsPath, JSON.stringify({
   pet: 'builtin:pip', petsFolder: 'bb', greetedPets: ['builtin:pip'], hotkey: '', showDotsButton: true, dictateInDots: true,
-  muted: ['muted'], dismissed: [{id: 'dismissed', turn: '1'}], language: 'ru',
+  muted: ['muted', `codex:${id}:ssh:muted`],
+  dismissed: [{id: 'dismissed', turn: '1'}, {id: `codex:${id}:ssh:hidden`, turn: '1'}], language: 'ru',
 }))
 const pet = spawn(resolve('bin', exe), ['--plugin'], {
   env: { ...process.env, BB_PETS_BUILTINS: resolve('assets/pets'), BB_PETS_SETTINGS_DIR: home, BB_DATA_DIR: home },
@@ -65,7 +67,6 @@ try {
   await expect(true, 1)
   send({ threads: [] })
   await expect(true, 0)
-  const id = '01980932-c845-7123-abcd-000000000001'
   const both = { bb: true, codex: true }
   const bb = { ...threads[0], id, harness: 'bb' }
   const codex = { ...threads[1], id, harness: 'codex' }
@@ -73,6 +74,12 @@ try {
   send({ harnesses: both, theme: 'dark', threads: combined })
   await expect(true, 2)
   send({ harnesses: { bb: false, codex: true }, theme: 'light', threads: combined })
+  await expect(true, 1)
+  const remote = hostId => ({ ...codex, hostId })
+  const invalid = [null, 1, '', 'bad\nname', 'x'.repeat(513)].map(remote)
+  send({ threads: [codex, remote('ssh:muted'), remote('ssh:hidden'), remote('ssh:сборка'), ...invalid] })
+  await expect(true, 2)
+  send({ threads: [{ ...codex, resumeKey: 'local' }, remote('ssh:hidden')] })
   await expect(true, 1)
   send({ harnesses: { bb: true, codex: false }, threads: [codex] })
   await expect(true, 0)
@@ -87,6 +94,7 @@ try {
   assert.equal(saved.dictateInDots, true)
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
+  assert.equal(saved.dismissed[1].turn, '1')
   console.log('Native overlay passed: both harnesses, sprite, four statuses, mute, dismiss, new turn, toggle, hide/show, settings, EOF.')
 } finally {
   clearTimeout(killTimer)

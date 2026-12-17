@@ -46,6 +46,7 @@ std::vector<Notice> BuildNotices(const std::vector<SessionView>& sessions, Harne
         Notice notice;
         notice.id = key;
         notice.threadId = session.sessionId;
+        notice.hostId = session.hostId;
         notice.harness = session.harness;
         notice.turnKey = session.resumeKey;
         notice.status = session.status;

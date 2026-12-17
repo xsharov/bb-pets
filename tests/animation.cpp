@@ -23,6 +23,23 @@ void Check(bool ok, const std::source_location& where = std::source_location::cu
     }
 }
 
+void TestCodexRoutes() {
+    SessionView view;
+    view.sessionId = "01980932-c845-7123-abcd-000000000001";
+    Check(view.Key() == view.sessionId);
+    view.harness = Harness::Codex;
+    const auto local = view.Key();
+    Check(local == "codex:" + view.sessionId);
+    Check(CodexThreadRoute(view.sessionId, view.hostId) == "threads/" + view.sessionId);
+    view.hostId = "ssh:build-1.example_~ +&=%?#/\xD0\xAF";
+    const auto remote = view.Key();
+    Check(local != remote);
+    Check(CodexThreadRoute(view.sessionId, view.hostId) ==
+          "threads/" + view.sessionId + "?hostId=ssh%3Abuild-1.example_~%20%2B%26%3D%25%3F%23%2F%D0%AF");
+    view.hostId = "other";
+    Check(view.Key() != remote && view.Key() != local);
+}
+
 void TestToolbar() {
     using Button = ToolbarButton;
     constexpr Harnesses both{true, true};
@@ -209,6 +226,7 @@ void TestModeSelection() {
 }
 
 int main() {
+    TestCodexRoutes();
     TestToolbar();
     TestLayout();
     TestLook(cp::SpriteVersion::V2, 8);

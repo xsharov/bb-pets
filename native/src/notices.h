@@ -17,6 +17,7 @@ enum class NoticeKind : uint8_t { Session, Greeting };
 struct Notice {
     std::string id;
     std::string threadId;
+    std::string hostId;
     Harness harness = Harness::None;
     std::string turnKey;
     NoticeKind kind = NoticeKind::Session;

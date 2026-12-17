@@ -5,6 +5,7 @@
 #include "log.h"
 #include "util.h"
 
+#include <algorithm>
 #include <utility>
 #if defined(_WIN32)
 #include <windows.h>
@@ -36,6 +37,11 @@ std::vector<SessionView> DecodeThreads(const Json& threads) {
         const auto& harness = item["harness"].str();
         if (harness == "codex") {
             if (view.sessionId.size() != 36 || view.sessionId.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos) continue;
+            if (const auto* host = item.find("hostId")) {
+                const auto& id = host->str();
+                if (id.empty() || id.size() > 512 || std::any_of(id.begin(), id.end(), [](unsigned char c) { return c < 32 || c == 127; })) continue;
+                view.hostId = id;
+            }
             view.harness = Harness::Codex;
         } else if (!harness.empty() && harness != "bb") {
             continue;
