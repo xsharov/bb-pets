@@ -16,8 +16,8 @@ BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus m
 
 Use **Codex Pets** for local and remote Codex threads in the ChatGPT desktop app. The ZIP includes Pip, Ardelia and the runtime. You can install it without BB, Git or a separate copy of Node.js.
 
-- **Windows x64** · Extract [codex-pets-0.9.4-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.4/codex-pets-0.9.4-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
-- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.4-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.4/codex-pets-0.9.4-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
+- **Windows x64** · Extract [codex-pets-0.9.5-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.5/codex-pets-0.9.5-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
+- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.5-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.5/codex-pets-0.9.5-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
 
 Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet and open **Settings → Notifications** for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
 
@@ -40,7 +40,7 @@ Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub 
 
 ### Install the BB plugin from a ZIP
 
-1. Download **bb-pets-0.9.4-macos-universal.zip** or **bb-pets-0.9.4-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.9.5-macos-universal.zip** or **bb-pets-0.9.5-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 
@@ -91,6 +91,8 @@ Click the **paw** at the bottom of the BB sidebar to hide or show the pet. It al
 Blue means work in progress, orange means input or a host connection is needed, red means a failure, and green means an unread result. Reading a result clears its card. Error notifications expire after an hour and completed results after seven days. The desktop menu supports English and Russian.
 
 ## Pets and settings
+
+In **Settings → General**, select **Check for updates**. For a managed installation, choose **Update to …** to let BB install the compatible version and restart the pet. For Codex Pets or a local plugin, choose **Download version …** and follow the ZIP instructions above. The pet only checks when you click.
 
 In **Settings → Pet**, drag **Scale** from 50% to 200% to resize the pet. The cards stay the same size. 100% matches the previous Medium preset. Changes apply immediately. **Notifications** controls activity cards and Dots. **General** includes language, app shortcuts and **Hide pet**.
 
