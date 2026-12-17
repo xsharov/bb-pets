@@ -142,6 +142,10 @@ const enabled = { pet: 'builtin:plus', v2Plus: true, otherModePet: 'codex:other'
 assert.deepEqual(launch(), regular)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).showDotsButton, false)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).dictateInDots, false)
+for (const [width, expected] of [[45, 56], [56, 56], [80, 80], [112, 112], [160, 160], [224, 224], [250, 224]]) {
+  launch({ mascotWidth: width })
+  assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).mascotWidth, expected)
+}
 assert.deepEqual(launch({ pet: 'builtin:plus' }), regular)
 assert.deepEqual(launch({ v2Plus: true, otherModePet: regular.pet }), enabled)
 assert.deepEqual(launch(), enabled)

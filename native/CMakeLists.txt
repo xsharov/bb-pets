@@ -92,6 +92,7 @@ if(WIN32)
         src/win/main_win.cpp
         src/win/overlay_window_win.cpp
         src/win/platform_win.cpp
+        src/win/settings_panel_win.cpp
         src/win/renderer_d2d.cpp
         src/win/util_win.cpp
         res/app.rc
@@ -119,7 +120,7 @@ if(WIN32)
         target_link_libraries(bb-pets PRIVATE delayimp)
     endif()
 
-    target_link_libraries(bb-pets PRIVATE d2d1 dwrite dxgi windowscodecs shcore shell32 ole32 oleaut32 user32 gdi32 advapi32)
+    target_link_libraries(bb-pets PRIVATE dwmapi d2d1 dwrite dxgi windowscodecs shcore shell32 ole32 oleaut32 user32 gdi32 advapi32)
 
     set_target_properties(bb-pets PROPERTIES OUTPUT_NAME "${PETS_EXE}")
 elseif(APPLE)
@@ -133,6 +134,7 @@ elseif(APPLE)
         src/mac/main_mac.mm
         src/mac/overlay_window_mac.mm
         src/mac/platform_mac.mm
+        src/mac/settings_panel_mac.mm
         src/mac/renderer_mac.mm
         src/mac/util_mac.mm
         res/app.icns

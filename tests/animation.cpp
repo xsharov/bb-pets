@@ -23,6 +23,17 @@ void Check(bool ok, const std::source_location& where = std::source_location::cu
     }
 }
 
+void TestScale() {
+    Check(metrics::WidthForScale(50) == 56);
+    Check(metrics::WidthForScale(100) == Settings{}.mascotWidth);
+    Check(metrics::WidthForScale(200) == 224);
+    for (int percent = 50; percent <= 200; ++percent) {
+        const int width = metrics::WidthForScale(percent);
+        Check(width >= metrics::kMinMascotWidth && width <= metrics::kMaxMascotWidth);
+        Check(metrics::ScaleForWidth(width) == percent);
+    }
+}
+
 void TestCodexRoutes() {
     SessionView view;
     view.sessionId = "01980932-c845-7123-abcd-000000000001";
@@ -226,6 +237,7 @@ void TestModeSelection() {
 }
 
 int main() {
+    TestScale();
     TestCodexRoutes();
     TestToolbar();
     TestLayout();

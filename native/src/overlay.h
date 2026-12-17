@@ -2,6 +2,7 @@
 
 #include "animation.h"
 #include "geometry.h"
+#include "overlay_metrics.h"
 #include "notices.h"
 #include "overlay_window.h"
 #include "renderer.h"
@@ -166,7 +167,7 @@ private:
     bool shown_ = false;
 
     PointI anchor_ = {};
-    int mascotWidth_ = 112;
+    int mascotWidth_ = metrics::kDefaultMascotWidth;
     ToolbarButtons toolbarButtons_;
     bool showHarnessMarks_ = false;
     std::vector<Notice> notices_;

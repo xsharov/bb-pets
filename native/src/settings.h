@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geometry.h"
+#include "overlay_metrics.h"
 
 #include <cstdint>
 #include <set>
@@ -21,7 +22,7 @@ struct Settings {
     bool v2Plus = false;
     std::wstring petsFolder = L"auto";
     std::wstring otherModePetsFolder = L"auto";
-    int mascotWidth = 112;
+    int mascotWidth = metrics::kDefaultMascotWidth;
     bool showActivity = true;
     bool showDotsButton = false;
     bool dictateInDots = false;

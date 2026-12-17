@@ -7,6 +7,7 @@
 #include "pets.h"
 #include "platform.h"
 #include "settings.h"
+#include "settings_panel.h"
 
 #include <optional>
 #include <string>
@@ -54,6 +55,9 @@ private:
     void Quit();
 
     void ShowContextMenu(PointI screen);
+    PanelModel BuildPanel() const;
+    void UpdatePanel();
+    void ChangeScale(int percent);
     void ShowNoticeMenu(const Notice& notice, PointI screen);
     void ShowTrayMenu();
     void ExecuteCommand(uint32_t command);
@@ -63,6 +67,7 @@ private:
     std::wstring activePetKey_;
     Platform platform_;
     Overlay overlay_;
+    SettingsPanel panel_;
     SessionMonitor monitor_;
     DotsDictation dotsDictation_;
     Harnesses harnesses_;

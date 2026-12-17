@@ -7,8 +7,6 @@
 
 #include <algorithm>
 #include <climits>
-#include <cstdlib>
-#include <iterator>
 
 namespace cp {
 
@@ -27,7 +25,7 @@ constexpr wchar_t kGraphicsFailed[] = L"Graphics initialization failed.";
 
 enum Command : uint32_t {
     kCommandPetBase = 1000,
-    kCommandSizeBase = 1500,
+    kCommandSettings = 1500,
     kCommandShowActivity = 1600,
     kCommandLookAtCursor,
     kCommandOpenBB,
@@ -57,27 +55,14 @@ enum Command : uint32_t {
     kCommandDictateInDots,
 };
 
-constexpr int kSizes[] = {80, 112, 160, 224};
-
-int NearestSizeIndex(int width) {
-    int best = 0;
-    for (int i = 1; i < static_cast<int>(std::size(kSizes)); ++i) {
-        if (std::abs(kSizes[i] - width) < std::abs(kSizes[best] - width)) {
-            best = i;
-        }
-    }
-    return best;
-}
-
 bool Activates(uint32_t command) {
-    return command == kCommandOpenBB || command == kCommandOpenCodex || command == kCommandOpenPetsFolder || command == kCommandOpenSession || command == kCommandClose;
+    return command == kCommandSettings || command == kCommandOpenSession || command == kCommandClose;
 }
 
-MenuItem Item(uint32_t command, std::wstring label, bool checked = false) {
+MenuItem Item(uint32_t command, std::wstring label) {
     MenuItem item;
     item.command = command;
     item.label = std::move(label);
-    item.checked = checked;
     item.activates = Activates(command);
     return item;
 }
@@ -88,16 +73,14 @@ MenuItem Separator() {
     return item;
 }
 
-MenuItem Submenu(std::wstring label) {
-    MenuItem item;
-    item.kind = MenuItem::Kind::Submenu;
-    item.label = std::move(label);
-    return item;
 }
 
-}
-
-App::App() : platform_(*this), harnesses_{!kStandalone, kStandalone} {}
+App::App() : platform_(*this),
+    panel_([this](uint32_t command) {
+        ExecuteCommand(command);
+        UpdatePanel();
+    }, [this](int percent) { ChangeScale(percent); }),
+    harnesses_{!kStandalone, kStandalone} {}
 
 int App::Run() {
     if (!Initialize()) {
@@ -128,7 +111,10 @@ bool App::Initialize() {
             monitor_.NewThread();
         }
     };
-    callbacks.activityVisibilityRequested = [this](bool visible) { SetActivityVisible(visible); };
+    callbacks.activityVisibilityRequested = [this](bool visible) {
+        SetActivityVisible(visible);
+        UpdatePanel();
+    };
     callbacks.positionChanged = [this](const std::wstring& monitorKey, PointI anchor) {
         StorePosition(settings_, monitorKey, anchor);
         ScheduleSave();
@@ -180,7 +166,7 @@ void App::InitializeSettings() {
             settings_.mascotWidth = preference.mascotWidth;
         }
     }
-    settings_.mascotWidth = std::clamp(settings_.mascotWidth, kSizes[0], kSizes[std::size(kSizes) - 1]);
+    settings_.mascotWidth = std::clamp(settings_.mascotWidth, metrics::kMinMascotWidth, metrics::kMaxMascotWidth);
 }
 
 void App::ApplyLanguage() {
@@ -208,7 +194,7 @@ void App::RegisterToggleHotkey() {
 }
 
 void App::RefreshPets(bool openingMenu) {
-    catalog_ = DiscoverPets(overlay_.Graphics(), settings_, openingMenu && !kStandalone);
+    catalog_ = DiscoverPets(overlay_.Graphics(), settings_, (openingMenu || panel_.IsOpen()) && !kStandalone);
     if (!openingMenu || !FindPet(catalog_.pets, activePetKey_)) {
         SelectPet(settings_.petKey);
     }
@@ -301,14 +287,16 @@ void App::OnSessionsChanged() {
         return;
     }
     if constexpr (!kStandalone) {
-        if (update.theme) {
+        if (update.theme && *update.theme != settings_.theme) {
             settings_.theme = *update.theme;
             ApplyTheme();
+            UpdatePanel();
         }
         if (update.harnesses && *update.harnesses != harnesses_) {
             harnesses_ = *update.harnesses;
             if (!harnesses_.codex) dotsDictation_.Cancel();
             overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
+            UpdatePanel();
             if (!update.sessions) RebuildNotices();
         }
         if (update.toggleVisibility) {
@@ -351,6 +339,7 @@ void App::OnHotkey() {
 
 void App::OnThemeChanged() {
     ApplyTheme();
+    UpdatePanel();
 }
 
 void App::OnTrayClicked() {
@@ -440,6 +429,7 @@ void App::ShowPet() {
 }
 
 void App::HidePet() {
+    panel_.Close();
     dotsDictation_.Cancel();
     overlay_.Hide();
     platform_.ShowTray(kAppName);
@@ -459,6 +449,7 @@ void App::Quit() {
         return;
     }
     quitting_ = true;
+    panel_.Close();
     dotsDictation_.Cancel();
     SaveNow();
     monitor_.Stop();
@@ -472,91 +463,128 @@ void App::Quit() {
 }
 
 void App::ShowContextMenu(PointI screen) {
-    RefreshPets(true);
-    const Strings& text = Text();
-    std::vector<MenuItem> menu;
-    MenuItem petMenu = Submenu(text.menuPet);
-    if (catalog_.pets.empty()) {
-        MenuItem empty = Item(0, settings_.v2Plus ? text.noPlusPets : text.menuNoPets);
-        empty.enabled = false;
-        petMenu.children.push_back(std::move(empty));
+    const auto command = platform_.ShowMenu({Item(kCommandClose, Text().menuCloseSplit), Item(kCommandSettings, Text().settings)}, screen);
+    if (command == kCommandSettings && !quitting_) {
+        RefreshPets(true);
+        panel_.Show(screen, BuildPanel());
+    } else if (command == kCommandClose) {
+        Quit();
     }
+}
+
+void App::UpdatePanel() {
+    if (panel_.IsOpen()) panel_.Update(BuildPanel());
+}
+
+void App::ChangeScale(int percent) {
+    const int width = metrics::WidthForScale(std::clamp(percent, metrics::kMinScale, metrics::kMaxScale));
+    if (settings_.mascotWidth == width) return;
+    settings_.mascotWidth = width;
+    overlay_.SetMascotWidth(width);
+    StorePosition(settings_, overlay_.MonitorKey(), overlay_.Anchor());
+    ScheduleSave();
+}
+
+PanelModel App::BuildPanel() const {
+    const auto& text = Text();
+    const auto tr = [](const wchar_t* en, const wchar_t* ru) {
+        return CurrentLanguage() == Language::Russian ? ru : en;
+    };
+    using Kind = PanelRow::Kind;
+    PanelModel model{};
+    model.title = text.settings;
+    model.dark = settings_.theme == L"dark" || (settings_.theme != L"light" && SystemUsesDarkTheme());
+    model.scale = metrics::ScaleForWidth(settings_.mascotWidth);
+    auto& [appearance, activity, general] = model.pages;
+    appearance.label = text.menuPet;
+    activity.label = tr(L"Notifications", L"Уведомления");
+    general.label = tr(L"General", L"Общие");
+
+    auto& pet = appearance.rows;
+    PanelRow picker{Kind::Choice, text.menuPet, tr(L"Choose a desktop companion.", L"Выберите питомца для рабочего стола.")};
     for (size_t i = 0; i < catalog_.pets.size() && i < 400; ++i) {
-        const auto& pet = catalog_.pets[i];
-        petMenu.children.push_back(Item(kCommandPetBase + static_cast<uint32_t>(i), pet.displayName, pet.key == activePetKey_));
+        const auto& entry = catalog_.pets[i];
+        picker.choices.push_back({kCommandPetBase + static_cast<uint32_t>(i), entry.displayName, entry.key == activePetKey_});
     }
-    menu.push_back(std::move(petMenu));
-    menu.push_back(Item(kCommandV2Plus, text.menuV2Plus, settings_.v2Plus));
+    if (picker.choices.empty()) {
+        picker.enabled = false;
+        picker.description = settings_.v2Plus ? text.noPlusPets : text.menuNoPets;
+    }
+    pet.push_back(std::move(picker));
+    pet.push_back({Kind::Scale, text.menuScale,
+        tr(L"Resize the pet without resizing cards.", L"Размер карточек останется прежним.")});
+    pet.push_back({Kind::Toggle, text.menuV2Plus,
+        tr(L"Use v2-plus pets with 24 frames per action and 48 gaze directions.",
+           L"Переключиться на питомцев v2-plus с 24 кадрами на действие и 48 направлениями взгляда."), kCommandV2Plus, settings_.v2Plus});
+    pet.push_back({Kind::Toggle, text.menuLookAtCursor,
+        tr(L"Let the pet look toward the mouse pointer.", L"Питомец переводит взгляд на курсор."),
+        kCommandLookAtCursor, settings_.lookAtCursor});
     if constexpr (!kStandalone) {
-        MenuItem folderMenu = Submenu(text.menuPetsFolder);
-        const std::wstring home = HomeDirectory();
-        for (const PetSource source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
-            std::wstring folder = PetFolder(source);
-            if (!home.empty() && StartsWith(ToLower(folder), ToLower(home))) {
-                folder = L"~" + folder.substr(home.size());
-            }
+        PanelRow folder{Kind::Choice, text.menuPetsFolder,
+            tr(L"Select a collection for this mode.", L"Выберите коллекцию для этого режима.")};
+        const auto home = HomeDirectory();
+        for (const auto source : {PetSource::BB, PetSource::Codex, PetSource::Claude}) {
+            auto path = PetFolder(source);
+            if (!home.empty() && StartsWith(ToLower(path), ToLower(home))) path = L"~" + path.substr(home.size());
             const size_t count = catalog_.counts[static_cast<size_t>(source)];
-            const std::wstring label = folder + L"  (" + std::to_wstring(count) + L")";
             const auto command = source == PetSource::BB ? kCommandPetsBB : source == PetSource::Codex ? kCommandPetsCodex : kCommandPetsClaude;
-            folderMenu.children.push_back(Item(command, label, source == catalog_.source));
+            const auto name = source == PetSource::BB ? L"BB" : source == PetSource::Codex ? L"Codex" : L"Claude";
+            folder.choices.push_back({command, std::wstring(name) + L"  (" + std::to_wstring(count) + L")",
+                                      source == catalog_.source, path});
         }
-        menu.push_back(std::move(folderMenu));
+        pet.push_back(std::move(folder));
     }
-    MenuItem sizeMenu = Submenu(text.menuSize);
-    const wchar_t* sizeLabels[] = {text.sizeSmall, text.sizeMedium, text.sizeLarge, text.sizeHuge};
-    const int currentSize = NearestSizeIndex(settings_.mascotWidth);
-    for (int i = 0; i < static_cast<int>(std::size(kSizes)); ++i) {
-        sizeMenu.children.push_back(Item(kCommandSizeBase + static_cast<uint32_t>(i), sizeLabels[i], i == currentSize));
-    }
-    menu.push_back(std::move(sizeMenu));
-    menu.push_back(Separator());
+    pet.push_back({Kind::Action, text.menuOpenPetsFolder,
+        tr(L"Add a pet here, then reopen Settings.", L"Добавьте питомца и снова откройте настройки."), kCommandOpenPetsFolder});
+
+    auto& alerts = activity.rows;
+    alerts.push_back({Kind::Toggle, text.menuShowActivity,
+        tr(L"Show thread status cards next to the pet.", L"Показывать рядом с питомцем карточки чатов."),
+        kCommandShowActivity, settings_.showActivity});
     if constexpr (kStandalone) {
-        MenuItem theme = Submenu(text.menuTheme);
-        theme.children.push_back(Item(kCommandThemeSystem, text.menuSystem, settings_.theme == L"auto"));
-        theme.children.push_back(Item(kCommandThemeLight, text.menuLight, settings_.theme == L"light"));
-        theme.children.push_back(Item(kCommandThemeDark, text.menuDark, settings_.theme == L"dark"));
-        menu.push_back(std::move(theme));
-        menu.push_back(Item(kCommandShowTitles, text.menuShowTitles, settings_.showTitles));
+        alerts.push_back({Kind::Choice, text.menuTheme, tr(L"Style the cards and settings.", L"Оформление карточек и настроек."),
+            0, false, true, {{kCommandThemeSystem, text.menuSystem, settings_.theme == L"auto"},
+                             {kCommandThemeLight, text.menuLight, settings_.theme == L"light"},
+                             {kCommandThemeDark, text.menuDark, settings_.theme == L"dark"}}});
+        alerts.push_back({Kind::Toggle, text.menuShowTitles,
+            tr(L"Turn off to hide names while sharing your screen.", L"Отключите, чтобы скрыть названия при показе экрана."),
+            kCommandShowTitles, settings_.showTitles});
     } else {
-        MenuItem follow = Submenu(text.menuFollowHarness);
-        auto bb = Item(kCommandFollowBB, L"BB", harnesses_.bb);
-        auto codex = Item(kCommandFollowCodex, L"Codex", harnesses_.codex);
-        bb.enabled = harnesses_.codex;
-        codex.enabled = harnesses_.bb;
-        follow.children.push_back(std::move(bb));
-        follow.children.push_back(std::move(codex));
-        menu.push_back(std::move(follow));
+        const auto last = tr(L"Keep at least one app selected.", L"Нужно оставить хотя бы одно приложение.");
+        alerts.push_back({Kind::Toggle, L"BB", harnesses_.codex ?
+            tr(L"Follow threads and start new chats in BB.", L"Следить за чатами и создавать новые в BB.") : last,
+            kCommandFollowBB, harnesses_.bb, harnesses_.codex});
+        alerts.push_back({Kind::Toggle, L"Codex", harnesses_.bb ?
+            tr(L"Follow local and remote Codex threads.", L"Следить за локальными и удалёнными чатами Codex.") : last,
+            kCommandFollowCodex, harnesses_.codex, harnesses_.bb});
     }
-    if (harnesses_.codex) menu.push_back(Item(kCommandShowDotsButton, text.menuShowDotsButton, settings_.showDotsButton));
-    if (harnesses_.codex && settings_.showDotsButton) {
-        menu.push_back(Item(kCommandDictateInDots, text.menuDictateInDots, settings_.dictateInDots));
+    if (harnesses_.codex) {
+        alerts.push_back({Kind::Toggle, text.menuShowDotsButton,
+            tr(L"Add a shortcut to Codex Dots below the pet.", L"Добавить под питомцем кнопку запуска Codex Dots."),
+            kCommandShowDotsButton, settings_.showDotsButton});
+        if (settings_.showDotsButton) {
+            alerts.push_back({Kind::Toggle, text.menuDictateInDots,
+                tr(L"Start voice input when you click Dots.", L"Включать голосовой ввод при нажатии на Dots."),
+                kCommandDictateInDots, settings_.dictateInDots});
+        }
     }
-    menu.push_back(Item(kCommandShowActivity, text.menuShowActivity, settings_.showActivity));
-    menu.push_back(Item(kCommandLookAtCursor, text.menuLookAtCursor, settings_.lookAtCursor));
     if (!settings_.muted.empty()) {
-        menu.push_back(Item(kCommandUnmuteAll, text.menuUnmuteAll));
+        alerts.push_back({Kind::Action, text.menuUnmuteAll,
+            tr(L"Resume alerts for all muted threads.", L"Снова получать уведомления из всех чатов."), kCommandUnmuteAll});
     }
-    menu.push_back(Separator());
-    if (harnesses_.bb) menu.push_back(Item(kCommandOpenBB, text.menuOpenBB));
-    if (harnesses_.codex) menu.push_back(Item(kCommandOpenCodex, text.menuOpenCodex));
-    menu.push_back(Item(kCommandOpenPetsFolder, text.menuOpenPetsFolder));
-    menu.push_back(Separator());
-    MenuItem languageMenu = Submenu(text.menuLanguage);
-    languageMenu.children.push_back(Item(kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"));
-    languageMenu.children.push_back(Item(kCommandLanguageEnglish, L"English", settings_.language == L"en"));
-    languageMenu.children.push_back(Item(kCommandLanguageRussian, L"Русский", settings_.language == L"ru"));
-    menu.push_back(std::move(languageMenu));
-    menu.push_back(Separator());
-    MenuItem hide = Item(kCommandHide, text.menuHide);
-    if (hotkeyRegistered_) {
-        hide.shortcut = HotkeyLabel(settings_.hotkey);
-    }
-    menu.push_back(std::move(hide));
-    menu.push_back(Item(kCommandClose, text.menuClose));
-    const uint32_t command = platform_.ShowMenu(menu, screen);
-    if (command != 0) {
-        ExecuteCommand(command);
-    }
+    auto& app = general.rows;
+    app.push_back({Kind::Choice, text.menuLanguage, tr(L"Language for menus and cards.", L"Язык меню и карточек."),
+        0, false, true, {{kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"},
+                         {kCommandLanguageEnglish, L"English", settings_.language == L"en"},
+                         {kCommandLanguageRussian, L"Русский", settings_.language == L"ru"}}});
+    if (harnesses_.bb) app.push_back({Kind::Action, text.menuOpenBB,
+        tr(L"Bring BB to the front.", L"Перейти в окно BB."), kCommandOpenBB});
+    if (harnesses_.codex) app.push_back({Kind::Action, text.menuOpenCodex,
+        tr(L"Open Codex in the desktop app.", L"Перейти в Codex в приложении ChatGPT."), kCommandOpenCodex});
+    std::wstring hide = tr(L"Click the tray or menu bar icon to bring it back.", L"Вернуть можно через значок в трее или строке меню.");
+    if (hotkeyRegistered_) hide = Format(tr(L"Press {} to bring it back.", L"Чтобы вернуть, нажмите {}."), HotkeyLabel(settings_.hotkey));
+    app.push_back({Kind::Action, text.menuHide, hide, kCommandHide});
+    return model;
 }
 
 void App::ShowNoticeMenu(const Notice& notice, PointI screen) {
@@ -583,13 +611,13 @@ void App::ShowNoticeMenu(const Notice& notice, PointI screen) {
         break;
     case kCommandMute:
         settings_.muted.insert(notice.id);
+        UpdatePanel();
         ScheduleSave();
         RebuildNotices();
         break;
     case kCommandUnmuteAll:
-        settings_.muted.clear();
-        ScheduleSave();
-        RebuildNotices();
+        ExecuteCommand(command);
+        UpdatePanel();
         break;
     default:
         break;
@@ -611,13 +639,6 @@ void App::ShowTrayMenu() {
 void App::ExecuteCommand(uint32_t command) {
     if (command >= kCommandPetBase && command < kCommandPetBase + std::min<size_t>(400, catalog_.pets.size())) {
         SelectPet(catalog_.pets[command - kCommandPetBase].key, true);
-        return;
-    }
-    if (command >= kCommandSizeBase && command < kCommandSizeBase + std::size(kSizes)) {
-        settings_.mascotWidth = kSizes[command - kCommandSizeBase];
-        overlay_.SetMascotWidth(settings_.mascotWidth);
-        StorePosition(settings_, overlay_.MonitorKey(), overlay_.Anchor());
-        ScheduleSave();
         return;
     }
     switch (command) {

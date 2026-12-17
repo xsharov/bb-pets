@@ -28,16 +28,12 @@ struct Strings {
     const wchar_t* menuNoPets;
     const wchar_t* menuV2Plus;
     const wchar_t* noPlusPets;
-    const wchar_t* menuSize;
-    const wchar_t* sizeSmall;
-    const wchar_t* sizeMedium;
-    const wchar_t* sizeLarge;
-    const wchar_t* sizeHuge;
+    const wchar_t* settings;
+    const wchar_t* menuScale;
     const wchar_t* menuShowActivity;
     const wchar_t* menuShowDotsButton;
     const wchar_t* menuDictateInDots;
     const wchar_t* menuLookAtCursor;
-    const wchar_t* menuFollowHarness;
     const wchar_t* menuOpenBB;
     const wchar_t* menuOpenCodex;
     const wchar_t* codexUnavailable;
@@ -46,6 +42,7 @@ struct Strings {
     const wchar_t* menuLanguage;
     const wchar_t* menuHide;
     const wchar_t* menuClose;
+    const wchar_t* menuCloseSplit;
     const wchar_t* menuOpenSession;
     const wchar_t* menuDismiss;
     const wchar_t* menuMute;

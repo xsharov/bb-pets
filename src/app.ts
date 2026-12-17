@@ -13,8 +13,8 @@ function FollowHarness() {
   const servers = experimental_useServers()
   if (servers && !servers.servers.some(server => server.active && server.kind === 'local')) {
     return h('span', null, russian
-      ? 'Выберите приложения в меню «Следить за чатами» по правому клику на местном питомце.'
-      : 'Right-click your local pet and choose Follow Harness to select apps.')
+      ? 'Нажмите правой кнопкой на местного питомца и выберите приложения в разделе «Настройки → Уведомления».'
+      : 'Right-click your local pet and select apps in Settings → Notifications.')
   }
   return h(HarnessOptions)
 }

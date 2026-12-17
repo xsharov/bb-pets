@@ -35,8 +35,20 @@ inline constexpr float kTrayFlipHysteresis = 24.0f;
 inline constexpr float kMotionTauMs = 65.0f;
 inline constexpr double kMaxFrameStepMs = 50.0;
 inline constexpr int kDragThresholdPx = 4;
-inline constexpr int kMinMascotWidth = 80;
-inline constexpr int kMaxMascotWidth = 224;
+inline constexpr int kDefaultMascotWidth = 112;
+inline constexpr int kMinScale = 50;
+inline constexpr int kMaxScale = 200;
+
+constexpr int WidthForScale(int percent) {
+    return (percent * kDefaultMascotWidth + 50) / 100;
+}
+
+constexpr int ScaleForWidth(int width) {
+    return (width * 100 + kDefaultMascotWidth / 2) / kDefaultMascotWidth;
+}
+
+inline constexpr int kMinMascotWidth = WidthForScale(kMinScale);
+inline constexpr int kMaxMascotWidth = WidthForScale(kMaxScale);
 inline constexpr uint32_t kAnimationTimer = 1;
 inline constexpr uint32_t kCollapseTimer = 2;
 inline constexpr uint32_t kCollapseDelayMs = 450;

@@ -394,7 +394,7 @@ void Overlay::SetMascotWidth(int widthDip) {
     mascotWidth_ = clamped;
     const int32_t newWidth = static_cast<int32_t>(mascotWidth_ * scale);
     const int32_t newHeight = static_cast<int32_t>(MascotHeightDip() * scale);
-    anchor_.x += (oldWidth - newWidth) / 2;
+    anchor_.x += oldWidth / 2 - newWidth / 2;
     anchor_.y += oldHeight - newHeight;
     if (layoutValid_) {
         anchor_ = ClampAnchor(anchor_, layout_.movable, layout_.scale);
