@@ -16,8 +16,8 @@ BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus m
 
 Use **Codex Pets** for local Codex threads in the ChatGPT desktop app. The ZIP includes Pip, Ardelia and the runtime. You can install it without BB, Git or a separate copy of Node.js.
 
-- **Windows x64** · Extract [codex-pets-0.9.1-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.1/codex-pets-0.9.1-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
-- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.1-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.1/codex-pets-0.9.1-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
+- **Windows x64** · Extract [codex-pets-0.9.2-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.2/codex-pets-0.9.2-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
+- **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.2-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.2/codex-pets-0.9.2-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
 
 Click the pet to open Codex, the pencil to start a new thread or a card to return to its thread. Cards have a plain background. Right-click the pet for **Notification theme** and **Show thread titles**. The app uses your Codex pets in `CODEX_HOME/pets` (normally `~/.codex/pets`) and has no harness selector.
 
@@ -40,7 +40,7 @@ Use `bb plugin update desktop-pets` to update. Keep `@semver:0.x` in the GitHub 
 
 ### Install the BB plugin from a ZIP
 
-1. Download **bb-pets-0.9.1-macos-universal.zip** or **bb-pets-0.9.1-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
+1. Download **bb-pets-0.9.2-macos-universal.zip** or **bb-pets-0.9.2-win-x64.zip** from [Releases](https://github.com/xsharov/bb-pets/releases/latest).
 2. Extract the ZIP to a permanent folder. BB loads this folder in place.
 3. Open Terminal or PowerShell in the folder containing `package.json` and run `bb plugin install .`.
 

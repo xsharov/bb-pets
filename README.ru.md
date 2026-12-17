@@ -16,8 +16,8 @@
 
 Для локальных чатов Codex в приложении ChatGPT выберите **Codex Pets**. В архиве уже есть Pip, Ardelia и всё необходимое для запуска. Устанавливать BB, Git и Node.js не нужно.
 
-- **Windows x64** · Распакуйте [codex-pets-0.9.1-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.1/codex-pets-0.9.1-win-x64.zip) в постоянную папку. Оставьте папку `resources` рядом с **Codex Pets.exe** и запустите его двойным щелчком.
-- **Mac (Apple Silicon или Intel)** · Распакуйте [codex-pets-0.9.1-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.1/codex-pets-0.9.1-macos-universal.zip), перенесите **Codex Pets.app** в «Программы» и откройте его.
+- **Windows x64** · Распакуйте [codex-pets-0.9.2-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.2/codex-pets-0.9.2-win-x64.zip) в постоянную папку. Оставьте папку `resources` рядом с **Codex Pets.exe** и запустите его двойным щелчком.
+- **Mac (Apple Silicon или Intel)** · Распакуйте [codex-pets-0.9.2-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.2/codex-pets-0.9.2-macos-universal.zip), перенесите **Codex Pets.app** в «Программы» и откройте его.
 
 Нажмите на питомца, чтобы открыть Codex, на карандаш, чтобы начать новый чат, или на карточку, чтобы вернуться к разговору. Фон карточек однотонный. По правому клику доступны **Тема уведомлений** и **Показывать названия чатов**. Приложение берёт питомцев из `CODEX_HOME/pets` (обычно `~/.codex/pets`). Выбор источника чатов в этом режиме не нужен.
 
@@ -40,7 +40,7 @@ bb desktop-pets status
 
 ### Установка плагина BB из ZIP
 
-1. Скачайте **bb-pets-0.9.1-macos-universal.zip** или **bb-pets-0.9.1-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
+1. Скачайте **bb-pets-0.9.2-macos-universal.zip** или **bb-pets-0.9.2-win-x64.zip** из [релизов](https://github.com/xsharov/bb-pets/releases/latest).
 2. Распакуйте ZIP в постоянную папку. BB будет загружать плагин из неё.
 3. Откройте Терминал или PowerShell в папке с `package.json` и выполните `bb plugin install .`.
 
