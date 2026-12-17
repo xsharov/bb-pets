@@ -1,6 +1,7 @@
 export type PetThread = {
   harness: 'bb' | 'codex'
   id: string
+  hostId?: string
   title: string
   status: 'running' | 'waiting' | 'failed' | 'review'
   turnKey: string

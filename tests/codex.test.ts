@@ -99,7 +99,7 @@ test('observes changes in either WAL and carries the same key until another turn
 })
 
 test('retries missing Codex data without creating a database and stops polling when disabled', t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now })
   const snapshots: PetThread[][] = []
   const warnings: string[] = []
   let stop!: () => void

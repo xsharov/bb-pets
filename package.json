@@ -10,7 +10,7 @@
   },
   "bb": {
     "name": "BB Pets",
-    "description": "One pet for BB and local Codex threads on macOS and Windows. Click a notification to return to the conversation in its app.",
+    "description": "One pet for BB and local or remote Codex threads on macOS and Windows. Click a notification to return to the conversation in its app.",
     "branding": {
       "icon": "./assets/paw.svg",
       "experimental_icons": { "paw": "./assets/paw.svg" }

@@ -6,8 +6,9 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fixture, id } from './codexFixture.ts'
+import { remoteFixture } from './codexRemoteFixture.ts'
 
-test('the standalone ZIP follows local Codex changes with no BB, stdin or system Node', { timeout: 30000 }, async t => {
+test('the standalone ZIP follows local and remote Codex changes with no BB, stdin or system Node', { timeout: 30000 }, async t => {
   const { home, put, state } = fixture(t)
   const windows = process.platform === 'win32'
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -44,6 +45,9 @@ test('the standalone ZIP follows local Codex changes with no BB, stdin or system
     PATH: '', CODEX_HOME: home, BB_PETS_SETTINGS_DIR: home, BB_PETS_LOG: log, HOME: home,
     SystemRoot: process.env.SystemRoot, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home,
   }
+  const remote = remoteFixture(home)
+  remote.put(id(6), 'Private remote title')
+  remote.setUnread([id(6)])
   const pet = spawn(executable, [], { cwd: home, env, stdio: ['ignore', 'ignore', 'inherit'] })
   const exit = once(pet, 'close')
   let offset = 0
@@ -61,6 +65,8 @@ test('the standalone ZIP follows local Codex changes with no BB, stdin or system
     assert.fail(JSON.stringify({ count, output, exitCode: pet.exitCode }))
   }
   try {
+    await expect(3)
+    remote.setUnread([])
     await expect(2)
     state.exec('UPDATE thread_read_receipts SET first_unread_turn=NULL')
     await expect(1)
@@ -74,8 +80,9 @@ test('the standalone ZIP follows local Codex changes with no BB, stdin or system
     assert.equal(saved.showTitles, false)
     assert.equal(saved.theme, 'dark')
     assert.ok(!existsSync(join(home, '.bb')))
-    assert.doesNotMatch(readFileSync(log, 'utf8'), /Build desktop/)
+    assert.doesNotMatch(readFileSync(log, 'utf8'), /Build desktop|Private remote title/)
   } finally {
+    remote.close()
     if (pet.exitCode === null && windows) {
       const close = '(Get-Process -Id ' + pet.pid + ').CloseMainWindow()'
       const result = execFileSync('powershell.exe', ['-NoProfile', '-Command', close], { encoding: 'utf8', windowsHide: true })

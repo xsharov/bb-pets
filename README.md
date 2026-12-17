@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md) · [Download for macOS and Windows](https://github.com/xsharov/bb-pets/releases/latest)
 
-Follow [BB](https://github.com/get-bb/bb) and local Codex threads in the ChatGPT desktop app with one pet. A card tells you when an agent needs an answer, hits an error or finishes work. Click it to return to the conversation in its app.
+Follow [BB](https://github.com/get-bb/bb) and local or remote Codex threads in the ChatGPT desktop app with one pet. A card tells you when an agent needs an answer, hits an error or finishes work. Click it to return to the conversation in its app.
 
 <p align="center">
   <img src="docs/harnesses.png" alt="Pip with sample BB and Codex cards and two new-chat buttons in light and dark mode" width="90%">
@@ -14,7 +14,7 @@ BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus m
 
 ### Codex Pets without BB
 
-Use **Codex Pets** for local Codex threads in the ChatGPT desktop app. The ZIP includes Pip, Ardelia and the runtime. You can install it without BB, Git or a separate copy of Node.js.
+Use **Codex Pets** for local and remote Codex threads in the ChatGPT desktop app. The ZIP includes Pip, Ardelia and the runtime. You can install it without BB, Git or a separate copy of Node.js.
 
 - **Windows x64** · Extract [codex-pets-0.9.3-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.3/codex-pets-0.9.3-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
 - **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.3-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.3/codex-pets-0.9.3-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
@@ -48,7 +48,7 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 ## Switching BB servers
 
-Install or update BB Pets on both the built-in server and each remote server you use. Start with the built-in server, then choose a custom address or BB Connect in **Desktop Settings → Server**. Your local pet replaces its BB cards with the selected server’s current threads. Codex stays local. The paw controls the pet on this computer, and a remote card opens in this BB Desktop session.
+Install or update BB Pets on both the built-in server and each remote server you use. Start with the built-in server, then choose a custom address or BB Connect in **Desktop Settings → Server**. Your local pet replaces its BB cards with the selected server’s current threads. Switching BB servers leaves Codex cards unchanged. The paw controls the pet on this computer, and a remote BB card opens in this BB Desktop session.
 
 If BB starts directly on a remote server and the pet is unavailable, select the built-in server once to start its plugin, then switch back. To change Follow Harness, right-click the local pet. A remote title appears only when both servers allow titles.
 
@@ -151,7 +151,11 @@ The TypeScript service uses the [BB plugin SDK](https://github.com/get-bb/bb/tre
 
 **Codex support is experimental.** Both editions use the same local watcher on the computer running ChatGPT Desktop. It reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived, attached and BB-originated threads. Codex actions use the registered `codex://` links.
 
-When an existing [Codex App Server](https://developers.openai.com/codex/app-server/) control socket is available, BB Pets also checks for approval and input requests. Windows uses the local Codex CLI proxy for this connection. If the desktop app keeps its server private, a waiting thread may still say **Working**. BB Pets does not launch a second server.
+For local threads, an existing [Codex App Server](https://developers.openai.com/codex/app-server/) control socket lets the pet check for approval and input requests. Windows uses the local Codex CLI proxy for this connection. If the desktop app keeps its server private, a waiting thread may still say **Working**. BB Pets does not launch a second server.
+
+**Remote Codex threads** from Remote Control, SSH and WSL appear alongside local cards when Desktop syncs them. Keep Desktop connected to the host. Clicking a card opens that thread on its original host. You only need the pet on this computer.
+
+The pet reads the local Desktop catalog (`sqlite/codex.db`) and read receipts (`.codex-global-state.sqlite`) in `CODEX_HOME` in read-only mode. It checks recent Desktop logs for turn starts, interruptions, completions and requests for input. It keeps only event types, thread IDs and times in memory and makes no connection to remote machines. If Desktop misses an event, the status can lag or the card may appear only when the result is unread. Remote failures can appear as unread results.
 
 The C++20 overlay is adapted from [Claude Pets](https://github.com/xsharov/claude-pets/tree/9ee4ec240e9151f13b9f9ef7c5d661d4e719d9ef) under the [MIT license](LICENSE). It uses Direct2D on Windows and AppKit/Core Animation on macOS.
 

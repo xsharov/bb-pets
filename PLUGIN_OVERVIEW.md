@@ -21,8 +21,8 @@ Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. Wi
 
 Use BB Desktop 0.52 or later on macOS 13+ (Apple Silicon or Intel) or Windows 10 or 11 x64. BB needs Git for marketplace installs. The Mac app has an ad hoc signature and is not notarized by Apple. The Windows executable is unsigned.
 
-To follow **Desktop Settings → Server**, enable the current BB Pets version on your built-in server and on each remote server. Start the built-in server once before switching. Your BB window sends the selected server’s notification metadata to the local pet over loopback. The paw controls this computer’s pet, and Codex stays local.
+To follow **Desktop Settings → Server**, enable the current BB Pets version on your built-in server and on each remote server. Start the built-in server once before switching. Your BB window sends the selected server’s notification metadata to the local pet over loopback. The paw controls this computer’s pet. Switching BB servers leaves Codex cards unchanged.
 
-BB threads come from the BB SDK. Optional Codex support reads thread metadata and read receipts from the local ChatGPT desktop app's SQLite indexes. This integration is experimental. Waiting for input can appear as working if the app keeps its server private. The pet receives statuses, IDs, timestamps and optional titles. It does not fetch conversation transcripts or change your Codex or Claude settings.
+BB threads come from the BB SDK. Optional Codex support follows local threads and Remote Control, SSH and WSL threads synced by ChatGPT Desktop. Click a card to return to the thread on its original host. The pet reads local SQLite indexes and checks recent Desktop logs for remote status events. It does not connect to remote Codex hosts, fetch conversation transcripts or change your Codex or Claude settings. This integration is experimental. Remote cards may show only unread results if Desktop misses an event.
 
 [Installation and usage guide](https://github.com/xsharov/bb-pets#install)

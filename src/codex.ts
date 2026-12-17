@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { observeCodex } from './codexLive.ts'
+import { openRemoteCodex } from './codexRemote.ts'
 import { threadTitle, type PetThread } from './petThread.ts'
 
 const day = 86_400_000
@@ -67,20 +69,56 @@ export function openCodex(home: string, showTitles: boolean) {
   }
 }
 
+function source(open: () => ReturnType<typeof openCodex> | undefined, warn: () => void) {
+  let index: ReturnType<typeof openCodex> | undefined
+  let failures = 0
+  let retry = 0
+  return {
+    rows: [] as PetThread[],
+    poll(now: number) {
+      if (now < retry) return false
+      try {
+        index ??= open()
+        if (!index) {
+          retry = now + 30_000
+          const changed = this.rows.length > 0
+          this.rows = []
+          return changed
+        }
+        const next = index.read(now)
+        if (next) this.rows = next
+        failures = 0
+        return !!next
+      } catch {
+        index?.close()
+        index = undefined
+        if (!failures++) warn()
+        retry = now + Math.min(30_000, failures * 3000)
+        if (failures < 3 || !this.rows.length) return false
+        this.rows = []
+        return true
+      }
+    },
+    close: () => index?.close(),
+  }
+}
+
 export function watchCodex(
   showTitles: boolean, publish: (rows: PetThread[]) => void, warn: (message: string) => void,
   home = process.env.CODEX_HOME || join(homedir(), '.codex'),
 ) {
-  let index: ReturnType<typeof openCodex> | undefined
-  let rows: PetThread[] = []
+  const local = source(() => openCodex(home, showTitles),
+    () => warn('Codex Desktop thread metadata is unavailable. Retrying locally.'))
+  const remote = source(() => existsSync(join(home, 'sqlite', 'codex.db')) ? openRemoteCodex(home, showTitles) : undefined,
+    () => warn('Remote Codex thread metadata is unavailable. Retrying locally.'))
   let previous = ''
-  let failures = 0
   let timer: ReturnType<typeof setTimeout>
   const live = observeCodex(home, emit)
 
   function emit() {
-    const next = rows.map(row => row.status === 'running' && live.waiting.has(row.id)
+    const next = local.rows.map(row => row.status === 'running' && live.waiting.has(row.id)
       ? { ...row, status: 'waiting' as const } : row)
+    next.push(...remote.rows)
     const snapshot = JSON.stringify(next)
     if (previous === snapshot) return
     previous = snapshot
@@ -88,30 +126,19 @@ export function watchCodex(
   }
 
   function poll() {
-    try {
-      index ??= openCodex(home, showTitles)
-      const next = index.read(Date.now())
-      if (next) rows = next
-      live.track(rows.filter(row => row.status === 'running').map(row => row.id))
-      if (next) emit()
-      failures = 0
-    } catch {
-      index?.close()
-      index = undefined
-      if (!failures++) warn('Codex Desktop thread metadata is unavailable. Retrying locally.')
-      if (failures >= 3 && rows.length) {
-        rows = []
-        live.track([])
-        emit()
-      }
-    }
-    timer = setTimeout(poll, failures ? Math.min(30_000, failures * 3000) : 1500)
+    const now = Date.now()
+    const localChange = local.poll(now)
+    const remoteChange = remote.poll(now)
+    live.track(local.rows.filter(row => row.status === 'running').map(row => row.id))
+    if (localChange || remoteChange) emit()
+    timer = setTimeout(poll, 1500)
   }
 
   poll()
   return () => {
     clearTimeout(timer)
     live.stop()
-    index?.close()
+    local.close()
+    remote.close()
   }
 }
