@@ -629,14 +629,14 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     if (bar.hovered != ToolbarButton::None) {
         target_->FillRoundedRectangle(D2D1::RoundedRect(ToD2D(parts.highlight), kButtonRadius, kButtonRadius), Brush(palette.hoverOverlay, 1.0f));
     }
-    for (const auto& button : parts.compose) {
-        if (button.harness == Harness::None) continue;
+    for (size_t i = 0; i < parts.count; ++i) {
+        const auto& button = parts.shortcuts[i];
         target_->FillRectangle(ToD2D(button.divider), Brush(palette.border, 1.0f));
-        if (parts.showLogos) {
-            const auto mark = Logo(d2dFactory_.Get(), brand::Icon(button.harness), button.center, brand::IconHeight(button.harness));
+        if (button.logo != Harness::None) {
+            const auto mark = Logo(d2dFactory_.Get(), brand::Icon(button.logo), button.center, brand::IconHeight(button.logo));
             if (mark) target_->FillGeometry(mark.Get(), Brush(palette.text, 1.0f));
         } else {
-            DrawToolbarIcon(ToolbarIcon::NewThread, button.center, palette.text);
+            DrawToolbarIcon(button.icon, button.center, palette.text);
         }
     }
     DrawToolbarIcon(bar.activity, parts.activity, palette.text);

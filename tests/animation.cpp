@@ -1,6 +1,7 @@
 #include "animation.h"
 #include "pets.h"
 #include "settings.h"
+#include "toolbar.h"
 
 #include <array>
 #include <climits>
@@ -19,6 +20,42 @@ void Check(bool ok, const std::source_location& where = std::source_location::cu
         std::cerr << where.function_name() << " failed at line " << where.line() << '\n';
         std::exit(1);
     }
+}
+
+void TestToolbar() {
+    using Button = ToolbarButton;
+    constexpr Harnesses both{true, true};
+    constexpr Harnesses codex{false, true};
+    Check(!Settings{}.showDotsButton);
+    Check(ToolbarButtons({}, true) == ToolbarButtons{});
+    Check(ToolbarButtons{}.Width() == 80);
+    Check(ToolbarButtons(codex).ButtonAt(40) == Button::Activity);
+    Check(ToolbarButtons(both).ButtonAt(80) == Button::Activity);
+
+    ToolbarVisual bar;
+    bar.buttons = ToolbarButtons(both, true);
+    bar.hovered = Button::Dots;
+    Check(bar.buttons.Width() == 160);
+    Check(bar.buttons.ButtonAt(0) == Button::NewBB);
+    Check(bar.buttons.ButtonAt(40) == Button::NewCodex);
+    Check(bar.buttons.ButtonAt(80) == Button::Dots);
+    Check(bar.buttons.ButtonAt(119.99f) == Button::Dots);
+    Check(bar.buttons.ButtonAt(120) == Button::Activity);
+    Check(bar.buttons.ButtonAt(160) == Button::None);
+    const toolbar::Parts parts(bar, 10, 0);
+    Check(parts.shortcuts[0].logo == Harness::BB && parts.shortcuts[1].logo == Harness::Codex);
+    Check(parts.shortcuts[2].icon == ToolbarIcon::Dots && parts.shortcuts[2].center.x == 110);
+    Check(parts.highlight.left == 94 && parts.highlight.right == 126 && parts.activity.x == 150);
+
+    bar.buttons = ToolbarButtons(codex, true);
+    Check(bar.buttons.Width() == ToolbarButtons(both).Width() && bar.buttons != ToolbarButtons(both));
+    Check(bar.buttons.ButtonAt(0) == Button::NewCodex);
+    Check(bar.buttons.ButtonAt(40) == Button::Dots);
+    Check(bar.buttons.ButtonAt(80) == Button::Activity);
+    bar.badge = L"99+";
+    const toolbar::Parts solo(bar, 0, 0);
+    Check(solo.shortcuts[0].logo == Harness::Codex && solo.shortcuts[1].icon == ToolbarIcon::Dots);
+    Check(solo.badge.left >= 80 && solo.badge.right <= bar.buttons.Width());
 }
 
 void TestLayout() {
@@ -164,6 +201,7 @@ void TestModeSelection() {
 }
 
 int main() {
+    TestToolbar();
     TestLayout();
     TestLook(cp::SpriteVersion::V2, 8);
     TestLook(cp::SpriteVersion::V2Plus, 24);

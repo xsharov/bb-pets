@@ -137,7 +137,7 @@ struct ToolbarLayers {
     CALayer* content = nil;
     CALayer* label = nil;
     int version = -1;
-    Harnesses harnesses;
+    ToolbarButtons buttons;
     ToolbarButton hovered = ToolbarButton::None;
     ToolbarIcon activity = ToolbarIcon::Down;
     std::wstring badge;
@@ -749,15 +749,15 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     }
     Place(layers.container, ToCG(bar.rect));
     [scene.order addObject:layers.container];
-    const CGRect bounds = CGRectMake(0, 0, toolbar::Width(bar.harnesses), metrics::kToolbarHeight);
-    if (layers.version != scene.version || layers.harnesses != bar.harnesses) {
+    const CGRect bounds = CGRectMake(0, 0, bar.buttons.Width(), metrics::kToolbarHeight);
+    if (layers.version != scene.version || layers.buttons != bar.buttons) {
         scene.ConfigureMaterial(layers.material, bounds, metrics::kToolbarRadius, false);
         Place(layers.content, bounds);
     } else if (layers.hovered == bar.hovered && layers.activity == bar.activity && layers.badge == bar.badge) {
         return;
     }
     layers.version = scene.version;
-    layers.harnesses = bar.harnesses;
+    layers.buttons = bar.buttons;
     layers.hovered = bar.hovered;
     layers.activity = bar.activity;
     layers.badge = bar.badge;
@@ -767,6 +767,7 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     const bool hasBadge = !bar.badge.empty();
     const ToolbarIcon activity = bar.activity;
     const std::wstring key = L"toolbar" + std::to_wstring(static_cast<int>(bounds.size.width)) + L"-" +
+                             std::to_wstring(static_cast<int>(bar.buttons.shortcuts.front())) + L"-" +
                              std::to_wstring(static_cast<int>(bar.hovered)) + std::to_wstring(static_cast<int>(activity)) + std::to_wstring(bar.badge.size());
     layers.content.contents = scene.Drawing(key, bounds.size, ^(CGContextRef context) {
         auto fill = [&](const Color& color) { CGContextSetRGBFillColor(context, color.r, color.g, color.b, color.a); };
@@ -781,15 +782,15 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
         CGContextSetLineCap(context, kCGLineCapRound);
         CGContextSetLineJoin(context, kCGLineJoinRound);
         CGContextSetRGBStrokeColor(context, palette.text.r, palette.text.g, palette.text.b, palette.text.a);
-        for (const auto& button : parts.compose) {
-            if (button.harness == Harness::None) continue;
+        for (size_t i = 0; i < parts.count; ++i) {
+            const auto& button = parts.shortcuts[i];
             fill(palette.border);
             CGContextFillRect(context, ToCG(button.divider));
-            if (parts.showLogos) {
+            if (button.logo != Harness::None) {
                 fill(palette.text);
-                DrawLogo(context, brand::Icon(button.harness), button.center, brand::IconHeight(button.harness));
+                DrawLogo(context, brand::Icon(button.logo), button.center, brand::IconHeight(button.logo));
             } else {
-                DrawToolbarIcon(context, ToolbarIcon::NewThread, button.center);
+                DrawToolbarIcon(context, button.icon, button.center);
             }
         }
         DrawToolbarIcon(context, activity, parts.activity);

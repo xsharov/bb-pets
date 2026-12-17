@@ -50,7 +50,9 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 The BB plugin follows BB by default. To follow both apps, open **Settings → Installed plugins → BB Pets → Follow Harness** and check **Codex** alongside **BB**. You can also right-click the pet and choose **Follow Harness**. Changes take effect immediately.
 
-Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** on the left or the **Codex cloud** in the middle. The button on the right controls the stack.
+Cards from both apps share one stack. The faint **bb** or **Codex** pattern on each card identifies its source. To start a new chat, click **bb** or the **Codex cloud**. The rightmost button controls the stack.
+
+While following Codex, right-click the pet and check **Show Dots button** to add a shortcut between Codex and the stack control. Click the three dots to open Dots in Codex. The option is off by default. If you stop following Codex, both the shortcut and the menu item disappear. Your preference is saved.
 
 | Compact stack | Titles hidden | Cards hidden |
 | :---: | :---: | :---: |

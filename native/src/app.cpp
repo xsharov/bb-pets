@@ -53,6 +53,7 @@ enum Command : uint32_t {
     kCommandThemeLight,
     kCommandThemeDark,
     kCommandV2Plus,
+    kCommandShowDotsButton,
 };
 
 constexpr int kSizes[] = {80, 112, 160, 224};
@@ -115,10 +116,12 @@ bool App::Initialize() {
     callbacks.noticeMenu = [this](const Notice& notice, PointI screen) { ShowNoticeMenu(notice, screen); };
     callbacks.contextMenu = [this](PointI screen) { ShowContextMenu(screen); };
     callbacks.mascotClicked = [this] { ActivatePrimary(); };
-    callbacks.newThread = [this](Harness source) {
-        if (source == Harness::Codex && harnesses_.codex) {
+    callbacks.shortcutClicked = [this](ToolbarButton button) {
+        if (button == ToolbarButton::Dots && harnesses_.codex && settings_.showDotsButton) {
+            OpenCodex(L"dots");
+        } else if (button == ToolbarButton::NewCodex && harnesses_.codex) {
             OpenCodex(L"threads/new");
-        } else if (source == Harness::BB && harnesses_.bb) {
+        } else if (button == ToolbarButton::NewBB && harnesses_.bb) {
             platform_.ActivateBB();
             monitor_.NewThread();
         }
@@ -140,7 +143,7 @@ bool App::Initialize() {
     overlay_.SetActivityVisible(settings_.showActivity);
     overlay_.SetLookAtCursor(settings_.lookAtCursor);
     overlay_.PlaceInitial(settings_);
-    if constexpr (kStandalone) overlay_.SetHarnesses(harnesses_);
+    if constexpr (kStandalone) overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
     RefreshPets();
     RegisterToggleHotkey();
     ScheduleSave();
@@ -302,7 +305,7 @@ void App::OnSessionsChanged() {
         }
         if (update.harnesses && *update.harnesses != harnesses_) {
             harnesses_ = *update.harnesses;
-            overlay_.SetHarnesses(harnesses_);
+            overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
             if (!update.sessions) RebuildNotices();
         }
         if (update.toggleVisibility) {
@@ -513,6 +516,7 @@ void App::ShowContextMenu(PointI screen) {
         follow.children.push_back(std::move(codex));
         menu.push_back(std::move(follow));
     }
+    if (harnesses_.codex) menu.push_back(Item(kCommandShowDotsButton, text.menuShowDotsButton, settings_.showDotsButton));
     menu.push_back(Item(kCommandShowActivity, text.menuShowActivity, settings_.showActivity));
     menu.push_back(Item(kCommandLookAtCursor, text.menuLookAtCursor, settings_.lookAtCursor));
     if (!settings_.muted.empty()) {
@@ -626,6 +630,12 @@ void App::ExecuteCommand(uint32_t command) {
         break;
     case kCommandShowActivity:
         SetActivityVisible(!settings_.showActivity);
+        break;
+    case kCommandShowDotsButton:
+        if (!harnesses_.codex) break;
+        settings_.showDotsButton = !settings_.showDotsButton;
+        overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
+        ScheduleSave();
         break;
     case kCommandLookAtCursor:
         settings_.lookAtCursor = !settings_.lookAtCursor;

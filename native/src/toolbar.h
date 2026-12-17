@@ -10,12 +10,34 @@
 
 namespace cp {
 
-enum class ToolbarButton : uint8_t { None, NewBB, NewCodex, Activity };
-enum class ToolbarIcon : uint8_t { NewThread, Bell, Up, Down };
+enum class ToolbarButton : uint8_t { None, NewBB, NewCodex, Dots, Activity };
+enum class ToolbarIcon : uint8_t { NewThread, Dots, Bell, Up, Down };
+
+struct ToolbarButtons {
+    static constexpr float kButtonWidth = 40;
+    static constexpr size_t kMaxShortcuts = 3;
+    std::array<ToolbarButton, kMaxShortcuts> shortcuts = {};
+    size_t count = 0;
+
+    ToolbarButtons(Harnesses sources = {}, bool showDots = false) {
+        if (sources.bb) shortcuts[count++] = ToolbarButton::NewBB;
+        if (sources.codex) shortcuts[count++] = ToolbarButton::NewCodex;
+        if (sources.codex && showDots) shortcuts[count++] = ToolbarButton::Dots;
+    }
+
+    bool operator==(const ToolbarButtons&) const = default;
+    float Width() const { return static_cast<float>(count + 1) * kButtonWidth; }
+
+    ToolbarButton ButtonAt(float x) const {
+        if (x < 0 || x >= Width()) return ToolbarButton::None;
+        const auto index = static_cast<size_t>(x / kButtonWidth);
+        return index < count ? shortcuts[index] : ToolbarButton::Activity;
+    }
+};
 
 struct ToolbarVisual {
     RectF rect = {};
-    Harnesses harnesses;
+    ToolbarButtons buttons;
     ToolbarButton hovered = ToolbarButton::None;
     ToolbarIcon activity = ToolbarIcon::Down;
     std::wstring badge;
@@ -25,44 +47,35 @@ namespace toolbar {
 
 inline constexpr float kStroke = 1.5f;
 inline constexpr float kBadgeRadius = 7.0f;
-inline constexpr float kButtonWidth = 40;
 
-inline float Width(Harnesses sources) {
-    return (sources.Multiple() ? 3 : 2) * kButtonWidth;
-}
-
-inline ToolbarButton ButtonAt(Harnesses sources, float x) {
-    if (sources.bb && x < kButtonWidth) return ToolbarButton::NewBB;
-    if (sources.codex && x < Width(sources) - kButtonWidth) return ToolbarButton::NewCodex;
-    return ToolbarButton::Activity;
-}
-
-struct Compose {
-    Harness harness = Harness::None;
+struct Shortcut {
+    Harness logo = Harness::None;
+    ToolbarIcon icon = ToolbarIcon::NewThread;
     PointF center;
     RectF divider;
 };
 
 struct Parts {
-    bool showLogos;
     RectF highlight;
-    std::array<Compose, 2> compose = {};
+    std::array<Shortcut, ToolbarButtons::kMaxShortcuts> shortcuts = {};
+    size_t count;
     PointF activity;
     RectF badge;
 
-    Parts(const ToolbarVisual& bar, float x, float y) {
-        showLogos = bar.harnesses.Multiple();
+    Parts(const ToolbarVisual& bar, float x, float y) : count(bar.buttons.count) {
+        constexpr float kButtonWidth = ToolbarButtons::kButtonWidth;
         const float middle = y + metrics::kToolbarHeight * 0.5f;
-        size_t index = 0;
-        auto add = [&](Harness source, ToolbarButton button) {
+        for (size_t index = 0; index < count; ++index) {
+            const auto button = bar.buttons.shortcuts[index];
             const float edge = x + kButtonWidth;
-            compose[index++] = {source, {x + kButtonWidth * 0.5f, middle},
-                                {edge, middle - 8, edge + 1, middle + 8}};
+            auto& shortcut = shortcuts[index];
+            shortcut.center = {x + kButtonWidth * 0.5f, middle};
+            shortcut.divider = {edge, middle - 8, edge + 1, middle + 8};
+            if (button == ToolbarButton::Dots) shortcut.icon = ToolbarIcon::Dots;
+            else if (count > 1) shortcut.logo = button == ToolbarButton::NewBB ? Harness::BB : Harness::Codex;
             if (bar.hovered == button) highlight = {x + 4, y + 4, edge - 4, y + metrics::kToolbarHeight - 4};
             x = edge;
-        };
-        if (bar.harnesses.bb) add(Harness::BB, ToolbarButton::NewBB);
-        if (bar.harnesses.codex) add(Harness::Codex, ToolbarButton::NewCodex);
+        }
         if (bar.hovered == ToolbarButton::Activity) highlight = {x + 4, y + 4, x + kButtonWidth - 4, y + metrics::kToolbarHeight - 4};
         activity = {x + kButtonWidth * 0.5f, middle};
         const float right = x + kButtonWidth - 3;
@@ -93,6 +106,13 @@ void TraceIcon(ToolbarIcon icon, Move move, Line line, Curve curve) {
         curve(6.1f, -8.5f, 8.5f, -6.1f, 6.9f, -4.5f);
         line(0.5f, 1.9f);
         line(-2.5f, 2.5f);
+        break;
+    case ToolbarIcon::Dots:
+        for (const PointF p : {PointF{0, -4.5f}, PointF{-4.5f, 3.5f}, PointF{4.5f, 3.5f}}) {
+            move(p.x - 2.5f, p.y);
+            curve(p.x - 2.5f, p.y - 3.33f, p.x + 2.5f, p.y - 3.33f, p.x + 2.5f, p.y);
+            curve(p.x + 2.5f, p.y + 3.33f, p.x - 2.5f, p.y + 3.33f, p.x - 2.5f, p.y);
+        }
         break;
     case ToolbarIcon::Bell:
         move(-5.5f, 4);

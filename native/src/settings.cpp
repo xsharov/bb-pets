@@ -42,6 +42,7 @@ Settings LoadSettings() {
     settings.mascotWidth = static_cast<int>(root["mascotWidth"].integer(settings.mascotWidth));
     if constexpr (kStandalone) settings.showTitles = root["showTitles"].boolean(true);
     settings.showActivity = root["showActivity"].boolean(settings.showActivity);
+    settings.showDotsButton = root["showDotsButton"].boolean(settings.showDotsButton);
     settings.lookAtCursor = root["lookAtCursor"].boolean(settings.lookAtCursor);
     if (root["language"].isString()) {
         settings.language = Widen(root["language"].str());
@@ -84,6 +85,7 @@ bool SaveSettings(const Settings& settings) {
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
     if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));
     root.set("showActivity", Json::MakeBool(settings.showActivity));
+    root.set("showDotsButton", Json::MakeBool(settings.showDotsButton));
     root.set("lookAtCursor", Json::MakeBool(settings.lookAtCursor));
     root.set("language", Json::MakeString(Narrow(settings.language)));
     root.set("theme", Json::MakeString(Narrow(settings.theme)));

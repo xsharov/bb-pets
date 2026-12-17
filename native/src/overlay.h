@@ -21,7 +21,7 @@ struct OverlayCallbacks {
     std::function<void(const Notice&, PointI)> noticeMenu;
     std::function<void(PointI)> contextMenu;
     std::function<void()> mascotClicked;
-    std::function<void(Harness)> newThread;
+    std::function<void(ToolbarButton)> shortcutClicked;
     std::function<void(bool)> activityVisibilityRequested;
     std::function<void(const std::wstring&, PointI)> positionChanged;
 };
@@ -40,7 +40,7 @@ public:
 
     void PlaceInitial(const Settings& settings);
     void SetMascotWidth(int widthDip);
-    void SetHarnesses(Harnesses harnesses);
+    void SetToolbar(Harnesses harnesses, bool showDots);
     void SetNotices(std::vector<Notice> notices, PetAnim mascotAnim);
     void SetActivityVisible(bool visible);
     void SetLookAtCursor(bool enabled);
@@ -167,7 +167,8 @@ private:
 
     PointI anchor_ = {};
     int mascotWidth_ = 112;
-    Harnesses harnesses_;
+    ToolbarButtons toolbarButtons_;
+    bool showHarnessMarks_ = false;
     std::vector<Notice> notices_;
     std::vector<PillState> pills_;
     PetAnim baseAnim_ = PetAnim::Idle;

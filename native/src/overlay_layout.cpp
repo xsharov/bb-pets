@@ -107,7 +107,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float nearEdge = trayAbove ? mascotY - kTrayGapAbove * scale : petBottom + kTrayGapBelow * scale;
     const float trayTop = trayAbove ? nearEdge - trayHeight : nearEdge;
 
-    const float barWidth = toolbar::Width(harnesses_) * scale;
+    const float barWidth = toolbarButtons_.Width() * scale;
     const float minBarX = static_cast<float>(work.left);
     const float barX = std::clamp(mascotX + (mascotW - barWidth) * 0.5f, minBarX, std::max(minBarX, work.right - barWidth));
     float left = std::min(mascotX, barX);
