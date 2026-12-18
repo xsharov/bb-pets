@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -22,7 +22,15 @@ test('the standalone ZIP follows local and remote Codex changes with no BB, stdi
   const runtime = windows ? join(resources, 'node.exe') : join(folder, 'Codex Pets.app/Contents/Helpers/node')
   assert.ok(existsSync(join(resources, 'NODE-LICENSE')))
   assert.ok(existsSync(join(resources, 'service/node_modules/ws/LICENSE')))
-  assert.ok(existsSync(join(resources, 'pets/ardelia/spritesheet.webp')))
+  for (const name of ['ardelia-plus', 'fern-goth-plus', 'frieren-goth-plus']) {
+    const dir = join(resources, 'pets', name)
+    assert.deepEqual(readdirSync(dir).sort(), ['pet.json', 'spritesheet.webp'])
+    const manifest = JSON.parse(readFileSync(join(dir, 'pet.json'), 'utf8'))
+    assert.equal(manifest.id, name)
+    assert.equal(manifest.displayName, name)
+    assert.equal(manifest.spriteVersion, 'v2-plus')
+    assert.equal(manifest.spritesheetPath, 'spritesheet.webp')
+  }
   assert.ok(!existsSync(join(resources, 'service/server.ts')))
   assert.ok(!existsSync(join(folder, 'package.json')))
   assert.match(execFileSync(runtime, ['--version'], { encoding: 'utf8' }), /^v24\./)

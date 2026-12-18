@@ -203,7 +203,7 @@ void TestModeSelection() {
     settings.petKey = L"codex:regular";
     settings.petsFolder = L"codex";
     PetCatalog catalog;
-    for (const auto* key : {L"builtin:ardelia", L"bb:second", L"bb:third"}) {
+    for (const auto* key : {L"builtin:ardelia-plus", L"bb:second", L"bb:third"}) {
         catalog.pets.emplace_back().key = key;
     }
     const auto select = [&] {
@@ -212,7 +212,7 @@ void TestModeSelection() {
     };
     settings.ToggleV2Plus();
     Check(settings.v2Plus && settings.petsFolder == L"auto");
-    Check(select() == L"builtin:ardelia");
+    Check(select() == L"builtin:ardelia-plus");
     settings.petKey = L"bb:second";
     settings.petsFolder = L"bb";
     settings.ToggleV2Plus();
@@ -225,9 +225,9 @@ void TestModeSelection() {
         return pet.key == L"bb:third";
     });
     Check(next && next->key == L"bb:third");
-    Check(attempts == std::vector<std::wstring>{L"bb:second", L"builtin:ardelia", L"bb:third"});
+    Check(attempts == std::vector<std::wstring>{L"bb:second", L"builtin:ardelia-plus", L"bb:third"});
     catalog.pets.erase(catalog.pets.begin() + 1);
-    Check(select() == L"builtin:ardelia");
+    Check(select() == L"builtin:ardelia-plus");
     catalog.pets.clear();
     Check(select().empty() && settings.v2Plus);
     settings.ToggleV2Plus();

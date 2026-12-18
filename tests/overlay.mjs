@@ -153,8 +153,16 @@ const empty = join(first, 'no-builtins')
 assert.deepEqual(launch(enabled, empty), { ...enabled, pet: '' })
 assert.deepEqual(launch(null, empty), { ...enabled, pet: '' })
 const builtins = resolve('assets/pets')
-const firstBuiltin = 'builtin:ardelia'
+const firstBuiltin = 'builtin:ardelia-plus'
 assert.deepEqual(launch({ ...enabled, pet: '' }, builtins), { ...enabled, pet: firstBuiltin })
+const legacy = 'builtin:ardelia'
+assert.equal(launch({ v2Plus: true, pet: legacy, greetedPets: [legacy] }, builtins).pet, firstBuiltin)
+assert.deepEqual(JSON.parse(readFileSync(firstSettings, 'utf8')).greetedPets, [firstBuiltin])
+assert.equal(launch({ ...regular, otherModePet: legacy }, builtins).otherModePet, firstBuiltin)
+for (const name of ['fern-goth-plus', 'frieren-goth-plus']) {
+  const pet = 'builtin:' + name
+  assert.equal(launch({ v2Plus: true, pet }, builtins).pet, pet)
+}
 assert.equal(launch({ v2Plus: true, pet: 'codex:ardelia' }, builtins).pet, firstBuiltin)
 assert.equal(launch({ v2Plus: false, pet: firstBuiltin, petsFolder: 'bb' }, builtins).pet, 'builtin:pip')
 

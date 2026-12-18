@@ -13,7 +13,7 @@ Click the **bb** symbol or the **Codex** cloud under the pet to start a chat. Wi
 - Click the paw at the bottom of the BB sidebar to hide, show or reopen the pet.
 - Hover over the stack to see up to four threads. Scroll for more.
 - Right-click the pet and open **Settings** to choose a BB, Codex or Claude pet, adjust the scale from 50% to 200% or switch languages.
-- Turn on **Smooth animation** under **Pet** to try the included Ardelia or add your own [24-frame pet](https://github.com/xsharov/bb-pets/blob/master/docs/v2-plus.md). Turn it off to return to your regular pet. Each mode remembers its own selection.
+- Turn on **Smooth animation** under **Pet** to choose from the bundled pets or add your own [24-frame pet](https://github.com/xsharov/bb-pets/blob/master/docs/v2-plus.md). Turn it off to return to your regular pet. Each mode remembers its own selection.
 - Drag your pet to move it. Hold Option on Mac or Alt on Windows as you release to snap to an edge.
 - Press Control+Option+P on Mac or Ctrl+Alt+P on Windows to hide or show the pet. Hide thread titles in the plugin settings before sharing your screen.
 

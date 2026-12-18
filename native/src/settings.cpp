@@ -13,6 +13,11 @@ namespace {
 constexpr size_t kDismissedLimit = 300;
 constexpr size_t kPositionLimit = 16;
 
+std::wstring SavedPetKey(const Json& value) {
+    if (value.str() == "builtin:ardelia") return L"builtin:ardelia-plus";
+    return Widen(value.str());
+}
+
 }
 
 std::wstring SettingsPath() {
@@ -30,8 +35,8 @@ Settings LoadSettings() {
         return settings;
     }
     settings.existed = true;
-    settings.petKey = Widen(root["pet"].str());
-    settings.otherModePetKey = Widen(root["otherModePet"].str());
+    settings.petKey = SavedPetKey(root["pet"]);
+    settings.otherModePetKey = SavedPetKey(root["otherModePet"]);
     settings.v2Plus = root["v2Plus"].boolean(false);
     if (root["petsFolder"].isString()) {
         settings.petsFolder = Widen(root["petsFolder"].str());
@@ -65,7 +70,7 @@ Settings LoadSettings() {
         }
     }
     for (const Json& item : root["greetedPets"].items()) {
-        settings.greetedPets.push_back(Widen(item.str()));
+        settings.greetedPets.push_back(SavedPetKey(item));
     }
     for (const Json& item : root["dismissed"].items()) {
         settings.dismissed.emplace_back(item["id"].str(), item["turn"].str());

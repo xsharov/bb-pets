@@ -1,8 +1,8 @@
 # v2-plus
 
-**Включение.** Нажмите правой кнопкой на любого питомца и откройте **Настройки → Питомец → Плавная анимация**. При первом включении появится встроенная Ardelia. Чтобы вернуться к v1/v2, выключите режим. Для каждого режима сохраняются свой питомец и папка. Свои листы можно добавить через **Открыть папку питомцев**.
+**Включение.** Нажмите правой кнопкой на любого питомца и откройте **Настройки → Питомец → Плавная анимация**. При первом включении появится `ardelia-plus`. Чтобы вернуться к v1/v2, выключите режим. Для каждого режима сохраняются свой питомец и папка. Свои листы можно добавить через **Открыть папку питомцев**.
 
-**Enable the mode.** Right-click any pet and turn on **Settings → Pet → Smooth animation** to try the bundled Ardelia. Turn it off to return to v1/v2. Each mode remembers its own pet and folder. Choose **Open pets folder** to add your own sheets.
+**Enable the mode.** Right-click any pet and turn on **Settings → Pet → Smooth animation** to try the bundled `ardelia-plus`. Turn it off to return to v1/v2. Each mode remembers its own pet and folder. Choose **Open pets folder** to add your own sheets.
 
 **Русский.** Сохраните прозрачный PNG или WebP размером **4608 × 2288 пикселей** рядом с `pet.json`. Сетка состоит из **24 столбцов и 11 строк** без полей и промежутков. Размер ячейки **192 × 208 пикселей**. При масштабировании сохраняйте пропорции ячейки 12∶13 и целое число пикселей. Строки и столбцы нумеруются с нуля, начиная с левого верхнего угла.
 
@@ -89,10 +89,10 @@ Open the generated HTML file in a browser. It includes the sheet. Adjust the com
 
 ## Ardelia
 
-Обычные сборки BB Pets и Codex Pets включают готовый пример из `assets/pets/ardelia`. Для просмотра выполните команду ниже из корня репозитория.
+Обычные сборки BB Pets и Codex Pets включают готовый пример из `assets/pets/ardelia-plus`. Для просмотра выполните команду ниже из корня репозитория.
 
-Both BB Pets and Codex Pets include the example from `assets/pets/ardelia`. To preview it, run this command from the repository root.
+Both BB Pets and Codex Pets include the example from `assets/pets/ardelia-plus`. To preview it, run this command from the repository root.
 
 ```sh
-node tools/preview-v2-plus.mjs assets/pets/ardelia release/ardelia.html
+node tools/preview-v2-plus.mjs assets/pets/ardelia-plus release/ardelia.html
 ```

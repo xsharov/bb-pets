@@ -8,13 +8,13 @@ Follow [BB](https://github.com/get-bb/bb) and local or remote Codex threads in t
   <img src="docs/harnesses.png" alt="Pip with sample BB and Codex cards and two new-chat buttons in light and dark mode" width="90%">
 </p>
 
-BB Pets includes Pip, the blue courier pictured here, and Ardelia for [v2-plus mode](#smooth-animation-v2-plus). You can also use your own Codex pet. The screenshots show sample threads on Windows.
+BB Pets includes Pip, the blue courier pictured here, and a selection of pets for [v2-plus mode](#smooth-animation-v2-plus). You can also use your own Codex pet. The screenshots show sample threads on Windows.
 
 ## Install
 
 ### Codex Pets without BB
 
-Use **Codex Pets** for local and remote Codex threads in the ChatGPT desktop app. The ZIP includes Pip, Ardelia and the runtime. You can install it without BB, Git or a separate copy of Node.js.
+Use **Codex Pets** for local and remote Codex threads in the ChatGPT desktop app. The ZIP includes the same pets as BB Pets and the runtime. You can install it without BB, Git or a separate copy of Node.js.
 
 - **Windows x64** · Extract [codex-pets-0.9.5-win-x64.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.5/codex-pets-0.9.5-win-x64.zip) to a permanent folder. Keep `resources` next to **Codex Pets.exe** and double-click the executable.
 - **Mac (Apple Silicon or Intel)** · Extract [codex-pets-0.9.5-macos-universal.zip](https://github.com/xsharov/bb-pets/releases/download/v0.9.5/codex-pets-0.9.5-macos-universal.zip), move **Codex Pets.app** to Applications and open it.
@@ -112,9 +112,9 @@ Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP
 
 ## Smooth animation (v2-plus)
 
-**Off by default** in both BB Pets and standalone Codex Pets. Version 0.8.1 includes **Ardelia** as the first v2-plus pet. You can try the mode immediately, even with a regular pet selected.
+**Off by default** in both BB Pets and standalone Codex Pets. Both editions include `ardelia-plus`, `fern-goth-plus` and `frieren-goth-plus`.
 
-1. Right-click your pet, open **Settings → Pet** and turn on **Smooth animation**. The app reloads the list for that mode and selects Ardelia on first use.
+1. Right-click your pet, open **Settings → Pet** and turn on **Smooth animation**. The app reloads the list for that mode and selects `ardelia-plus` on first use.
 2. Open **Pet** to choose another compatible pet. Enable **Follow the cursor** to use the 48 gaze poses.
 3. Turn off **Smooth animation** to return to your regular pet. Each mode remembers its pet and folder across restarts. If the saved pet is missing or cannot load, the app picks the first available pet in the new list.
 
@@ -145,7 +145,7 @@ Use one transparent **24×11** sheet, normally **4608×2288 px** with **192×208
 | 6–8 | `waiting`, `running`, `review` |
 | 9–10 | `look-00` through `look-23`, then `look-24` through `look-47` |
 
-Each animation uses **24 frames in 3 seconds** (8 fps, 125 ms per frame). `animationDurationMs` sets the duration of all nine rows together, from 400 to 10000 ms. It defaults to 3000. Each action plays once, then idle loops at the same rate. Gaze uses one still per direction, clockwise from up in 7.5° steps. Right is `look-12`, down is `look-24`, left is `look-36`. See the [complete angle table and offline preview](docs/v2-plus.md).
+By default, each animation uses **24 frames in 3 seconds** (8 fps, 125 ms per frame). `animationDurationMs` sets the duration of all nine rows together, from 400 to 10000 ms. For example, `frieren-goth-plus` uses 2000 ms for 12 fps. Each action plays once, then idle loops at the same rate. Gaze uses one still per direction, clockwise from up in 7.5° steps. Right is `look-12`, down is `look-24`, left is `look-36`. See the [complete angle table and offline preview](docs/v2-plus.md).
 
 **If a pet is missing**, check the folder, file name, image dimensions and WebP support. The app detects compatible sheets by size even without the version field. Marking an 8-column sheet as v2-plus cannot convert it. A matching `spritesheet.png` can serve as a fallback. If no sheet loads, the selected mode stays active with a placeholder. Add a compatible pet and reopen **Settings** to refresh the list.
 
