@@ -31,6 +31,9 @@ struct PanelRow {
     bool enabled = true;
     std::vector<PanelChoice> choices = {};
 
+    int percent = 100;
+    int minimum = metrics::kMinScale;
+
     int Height() const { return kind == Kind::Scale ? 100 : 68; }
 };
 
@@ -48,14 +51,14 @@ struct PanelPage {
 struct PanelModel {
     std::wstring title;
     bool dark;
-    int scale;
-    std::array<PanelPage, 3> pages;
+    static constexpr int kPageCount = 4;
+    std::array<PanelPage, kPageCount> pages;
 };
 
 class SettingsPanel {
 public:
     using Command = std::function<void(uint32_t)>;
-    using Scale = std::function<void(int)>;
+    using Scale = std::function<void(uint32_t, int)>;
 
     SettingsPanel(Command command, Scale scale);
     ~SettingsPanel();

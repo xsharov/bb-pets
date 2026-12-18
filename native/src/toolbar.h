@@ -28,7 +28,8 @@ struct ToolbarButtons {
     bool operator==(const ToolbarButtons&) const = default;
     float Width() const { return static_cast<float>(count + 1) * kButtonWidth; }
 
-    ToolbarButton ButtonAt(float x) const {
+    ToolbarButton ButtonAt(float x, float scale = 1.f) const {
+        x /= scale;
         if (x < 0 || x >= Width()) return ToolbarButton::None;
         const auto index = static_cast<size_t>(x / kButtonWidth);
         return index < count ? shortcuts[index] : ToolbarButton::Activity;
@@ -41,6 +42,8 @@ struct ToolbarVisual {
     ToolbarButton hovered = ToolbarButton::None;
     ToolbarIcon activity = ToolbarIcon::Down;
     std::wstring badge;
+
+    float Scale() const { return (rect.bottom - rect.top) / metrics::kToolbarHeight; }
 };
 
 namespace toolbar {

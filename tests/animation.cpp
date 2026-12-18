@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "bubble_style.h"
 #include "dots_dictation.h"
 #include "pets.h"
 #include "settings.h"
@@ -31,6 +32,49 @@ void TestScale() {
         const int width = metrics::WidthForScale(percent);
         Check(width >= metrics::kMinMascotWidth && width <= metrics::kMaxMascotWidth);
         Check(metrics::ScaleForWidth(width) == percent);
+    }
+}
+
+void TestOverlaySizing() {
+    OverlaySizing sizing = Settings{}.sizing;
+    const RectI work{-1920, -1080, 0, 0};
+    const PointI outside{-3000, -2000};
+    const PointI far{1000, 1000};
+    const auto clamp = [&](PointI anchor) { return sizing.Clamp(anchor, work, 1, 224, 243, 80); };
+    Check(!sizing.allowOffscreen && sizing.CardWidth() == 330 && sizing.CardHeight() == 56 && sizing.ToolbarHeight() == 36);
+    Check(clamp(outside) == PointI{-1920, -1080});
+    Check(clamp(far) == PointI{-224, -297});
+    sizing.allowOffscreen = true;
+    Check(clamp(outside) == PointI{-1992, -1333});
+    Check(clamp(far) == PointI{-152, -289});
+    sizing.toolbar = 50;
+    Check(clamp(outside) == PointI{-2012, -1333});
+    Check(clamp(far) == PointI{-132, -271});
+    sizing.cardWidth = 200;
+    sizing.cardHeight = 75;
+    Check(sizing.CardWidth() == 660 && sizing.CardHeight() == 42 && bubble::PaddingY(sizing.CardHeight()) == 4);
+    Check(clamp(far) == PointI{-132, -271});
+    const auto left = sizing.PlaceCards(clamp(outside).x + 112.f, work, 1);
+    const auto right = sizing.PlaceCards(clamp(far).x + 112.f, work, 1);
+    Check(left.left == -1908 && right.left + right.width == -12);
+    const auto narrow = sizing.PlaceCards(200, {0, 0, 600, 800}, 1.5f);
+    Check(narrow.left == 18 && narrow.width == 564);
+    const ToolbarButtons buttons({true, true}, true);
+    for (int percent : {50, 93, 100, 175, 200}) {
+        sizing.toolbar = percent;
+        const float factor = sizing.ToolbarScale();
+        Check(buttons.ButtonAt(20 * factor, factor) == ToolbarButton::NewBB);
+        Check(buttons.ButtonAt(60 * factor, factor) == ToolbarButton::NewCodex);
+        Check(buttons.ButtonAt(100 * factor, factor) == ToolbarButton::Dots);
+        Check(buttons.ButtonAt(140 * factor, factor) == ToolbarButton::Activity);
+        for (float dpi : {1.f, 1.25f, 1.5f, 2.f}) {
+            const float barWidth = buttons.Width() * factor * dpi;
+            const float inset = (112 * dpi - barWidth) * 0.5f;
+            const auto corner = sizing.Clamp(outside, work, dpi, 112, 122, buttons.Width());
+            const auto opposite = sizing.Clamp(far, work, dpi, 112, 122, buttons.Width());
+            Check(corner.x + inset >= work.left && corner.y + 132 * dpi >= work.top);
+            Check(opposite.x + inset + barWidth <= work.right && opposite.y + (132 + sizing.ToolbarHeight()) * dpi <= work.bottom);
+        }
     }
 }
 
@@ -67,6 +111,12 @@ void TestTrayPlacement() {
     Check(layout(Mode::Below, -900).maxExpanded == metrics::kMaxExpanded);
     Check(layout(Mode::Below, -300, {}, false).petTop == -300);
     Check(layout(Mode::Auto, work.top).petTop == work.top);
+    const auto tall = ResolveTrayLayout(Mode::Above, {}, work.top, 300, work, 1.5f, true, 112);
+    Check(tall.petTop == -984 && tall.maxExpanded == 1);
+    const auto center = ResolveTrayLayout(Mode::Auto, {}, -750, 300, work, 1.5f, true, 112);
+    Check(center.petTop == -750 && center.maxExpanded == 2);
+    const auto hidden = ResolveTrayLayout(Mode::Auto, {}, -1440, 300, work, 1.5f, true, 112);
+    Check(!hidden.above && hidden.petTop == -1440 && hidden.maxExpanded == 4);
 }
 
 void TestCodexRoutes() {
@@ -273,6 +323,7 @@ void TestModeSelection() {
 
 int main() {
     TestScale();
+    TestOverlaySizing();
     TestTrayPlacement();
     TestCodexRoutes();
     TestToolbar();

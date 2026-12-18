@@ -150,6 +150,10 @@ void Overlay::SetNotices(std::vector<Notice> notices, PetAnim mascotAnim) {
 void Overlay::SetToolbar(Harnesses harnesses, bool showDots) {
     toolbarButtons_ = ToolbarButtons(harnesses, showDots);
     showHarnessMarks_ = harnesses.Multiple();
+    if (sizing_.allowOffscreen) {
+        snapping_ = false;
+        ConstrainPosition();
+    }
     if (hover_.part == HitPart::Toolbar) hover_ = {};
     ApplyLayout(true);
 }
@@ -286,7 +290,8 @@ void Overlay::Render(bool full) {
         for (const PillState& pill : pills_) {
             if (pill.notice.loading && pill.contentVisible && pill.opacity > 0.05f) {
                 const RectF rect = PillRect(pill);
-                const RectF line = {rect.left + 12.0f, rect.top + 26.0f, rect.right - 12.0f, rect.top + 46.0f};
+                const float y = (rect.top + rect.bottom + bubble::kLineGap) * 0.5f;
+                const RectF line = {rect.left + bubble::kPaddingX, y - 3, rect.right - bubble::kPaddingX, y + bubble::kLineHeight + 1};
                 partial = UnionRect(partial, DipToWindowPx(line));
             }
         }

@@ -40,8 +40,8 @@ Overlay::Hit Overlay::HitTest(PointI clientPx) const {
         return {};
     }
     const PointF point = {clientPx.x / layout_.scale, clientPx.y / layout_.scale};
-    if (ContainsRounded(layout_.toolbar, point, kToolbarRadius)) {
-        return {HitPart::Toolbar, -1, toolbarButtons_.ButtonAt(point.x - layout_.toolbar.left)};
+    if (ContainsRounded(layout_.toolbar, point, kToolbarRadius * sizing_.ToolbarScale())) {
+        return {HitPart::Toolbar, -1, toolbarButtons_.ButtonAt(point.x - layout_.toolbar.left, sizing_.ToolbarScale())};
     }
     if ((hover_.part == HitPart::Pill || hover_.part == HitPart::Dismiss) && hover_.pill >= 0 && hover_.pill < static_cast<int>(pills_.size())) {
         const PillState& pill = pills_[static_cast<size_t>(hover_.pill)];
@@ -142,7 +142,7 @@ void Overlay::OnPointerMove(PointI clientPx, bool primaryDown) {
         return;
     }
     window_.TrackPointerLeave();
-    if (pressed_ && pressHit_.part == HitPart::Mascot) {
+    if (pressed_ && (pressHit_.part == HitPart::Mascot || (sizing_.allowOffscreen && pressHit_.part == HitPart::Toolbar))) {
         const PointI cursor = CursorPosition();
         const int32_t dx = cursor.x - pressCursor_.x;
         const int32_t dy = cursor.y - pressCursor_.y;
@@ -179,13 +179,13 @@ void Overlay::OnPrimaryDown(PointI clientPx) {
     dragging_ = false;
     pressHit_ = hit;
     pressCursor_ = CursorPosition();
-    if (hit.part == HitPart::Mascot && layoutValid_) {
+    if (hit.part == HitPart::Mascot || (sizing_.allowOffscreen && hit.part == HitPart::Toolbar)) {
         const float scale = layout_.scale;
         const float mascotW = mascotWidth_ * scale;
         const float mascotH = MascotHeightDip() * scale;
-        grabFractionX_ = std::clamp((pressCursor_.x - anchor_.x) / mascotW, 0.0f, 1.0f);
         const float petTop = layout_.window.top + layout_.mascot.top * scale;
-        grabFractionY_ = std::clamp((pressCursor_.y - petTop) / mascotH, 0.0f, 1.0f);
+        grabFractionX_ = (pressCursor_.x - anchor_.x) / mascotW;
+        grabFractionY_ = (pressCursor_.y - petTop) / mascotH;
         transientAnim_.reset();
         snapping_ = false;
     }
@@ -335,7 +335,8 @@ void Overlay::StartSnap(PointI cursor) {
     const float workWidth = static_cast<float>(work.right - work.left);
     const float fraction = (cursor.x - work.left) / std::max(1.0f, workWidth);
     const float margin = kSnapMargin * scale;
-    const float span = std::min(width, workWidth - 2.0f * margin);
+    const float snapWidth = sizing_.allowOffscreen ? toolbarButtons_.Width() * sizing_.ToolbarScale() * scale : width;
+    const float span = std::min(snapWidth, workWidth - 2.0f * margin);
     float centerX = (work.left + work.right) * 0.5f;
     if (fraction < 1.0f / 3.0f) {
         centerX = work.left + margin + span * 0.5f;
@@ -345,6 +346,7 @@ void Overlay::StartSnap(PointI cursor) {
     const bool top = cursor.y < (work.top + work.bottom) * 0.5f;
     const float centerY = top ? work.top + margin + height * 0.5f : work.bottom - margin - height * 0.5f;
     snapTarget_ = PointI{static_cast<int32_t>(std::lround(centerX - width * 0.5f)), static_cast<int32_t>(std::lround(centerY - height * 0.5f))};
+    snapTarget_ = ClampAnchor(snapTarget_, work, scale);
     snapX_ = static_cast<float>(anchor_.x);
     snapY_ = static_cast<float>(anchor_.y);
     snapVx_ = 0.0f;

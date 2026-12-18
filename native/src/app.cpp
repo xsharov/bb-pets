@@ -58,6 +58,11 @@ enum Command : uint32_t {
     kCommandTrayAbove,
     kCommandTrayBelow,
     kCommandTrayInverted,
+    kCommandPetScale,
+    kCommandCardWidth,
+    kCommandCardHeight,
+    kCommandToolbarScale,
+    kCommandAllowOffscreen,
 };
 
 constexpr struct {
@@ -102,7 +107,7 @@ App::App() : platform_(*this),
     panel_([this](uint32_t command) {
         ExecuteCommand(command);
         UpdatePanel();
-    }, [this](int percent) { ChangeScale(percent); }),
+    }, [this](uint32_t command, int percent) { ChangeScale(command, percent); }),
     harnesses_{!kStandalone, kStandalone} {}
 
 int App::Run() {
@@ -153,8 +158,8 @@ bool App::Initialize() {
     overlay_.SetMascotWidth(settings_.mascotWidth);
     overlay_.SetActivityVisible(settings_.showActivity);
     overlay_.SetLookAtCursor(settings_.lookAtCursor);
-    overlay_.PlaceInitial(settings_);
     if constexpr (kStandalone) overlay_.SetToolbar(harnesses_, settings_.showDotsButton);
+    overlay_.PlaceInitial(settings_);
     RefreshPets();
     RegisterToggleHotkey();
     ScheduleSave();
@@ -503,11 +508,22 @@ void App::UpdatePanel() {
     if (panel_.IsOpen()) panel_.Update(BuildPanel());
 }
 
-void App::ChangeScale(int percent) {
-    const int width = metrics::WidthForScale(std::clamp(percent, metrics::kMinScale, metrics::kMaxScale));
-    if (settings_.mascotWidth == width) return;
-    settings_.mascotWidth = width;
-    overlay_.SetMascotWidth(width);
+void App::ChangeScale(uint32_t command, int percent) {
+    switch (command) {
+    case kCommandPetScale:
+        settings_.mascotWidth = metrics::WidthForScale(percent);
+        overlay_.SetMascotWidth(settings_.mascotWidth);
+        break;
+    case kCommandCardWidth: settings_.sizing.cardWidth = percent; break;
+    case kCommandCardHeight: settings_.sizing.cardHeight = percent; break;
+    case kCommandToolbarScale: settings_.sizing.toolbar = percent; break;
+    default: return;
+    }
+    ApplySizing();
+}
+
+void App::ApplySizing() {
+    overlay_.SetSizing(settings_.sizing);
     StorePosition(settings_, overlay_.MonitorKey(), overlay_.Anchor());
     ScheduleSave();
 }
@@ -592,8 +608,8 @@ PanelModel App::BuildPanel() const {
     PanelModel model{};
     model.title = text.settings;
     model.dark = settings_.theme == L"dark" || (settings_.theme != L"light" && SystemUsesDarkTheme());
-    model.scale = metrics::ScaleForWidth(settings_.mascotWidth);
-    auto& [appearance, activity, general] = model.pages;
+    auto& [appearance, activity, interfacePage, general] = model.pages;
+    interfacePage.label = tr(L"Layout", L"Интерфейс");
     appearance.label = text.menuPet;
     activity.label = tr(L"Notifications", L"Уведомления");
     general.label = tr(L"General", L"Общие");
@@ -610,7 +626,8 @@ PanelModel App::BuildPanel() const {
     }
     pet.push_back(std::move(picker));
     pet.push_back({Kind::Scale, text.menuScale,
-        tr(L"Resize the pet without resizing cards.", L"Размер карточек останется прежним.")});
+        tr(L"Resize the pet without resizing cards.", L"Размер карточек останется прежним."),
+        kCommandPetScale, false, true, {}, metrics::ScaleForWidth(settings_.mascotWidth)});
     pet.push_back({Kind::Toggle, text.menuV2Plus,
         tr(L"Use v2-plus pets with 24 frames per action and 48 gaze directions.",
            L"Переключиться на питомцев v2-plus с 24 кадрами на действие и 48 направлениями взгляда."), kCommandV2Plus, settings_.v2Plus});
@@ -677,6 +694,22 @@ PanelModel App::BuildPanel() const {
         alerts.push_back({Kind::Action, text.menuUnmuteAll,
             tr(L"Resume alerts for all muted threads.", L"Снова получать уведомления из всех чатов."), kCommandUnmuteAll});
     }
+    auto& layout = interfacePage.rows;
+    const auto& sizing = settings_.sizing;
+    layout.push_back({Kind::Scale, tr(L"Card width", L"Ширина карточек"),
+        tr(L"Wider cards show more of the thread title.", L"На широкой карточке видно больше текста."),
+        kCommandCardWidth, false, true, {}, sizing.cardWidth});
+    layout.push_back({Kind::Scale, tr(L"Card height", L"Высота карточек"),
+        tr(L"Adjust the space above and below the text.", L"Меняет отступы над текстом и под ним."),
+        kCommandCardHeight, false, true, {}, sizing.cardHeight, metrics::kMinCardHeightScale});
+    layout.push_back({Kind::Scale, tr(L"Toolbar scale", L"Масштаб панели кнопок"),
+        tr(L"Resize the buttons below the pet.", L"Меняет размер кнопок под питомцем."),
+        kCommandToolbarScale, false, true, {}, sizing.toolbar});
+    layout.push_back({Kind::Toggle, tr(L"Allow dragging past screen edges", L"Разрешить выход за край экрана"),
+        tr(L"The toolbar stays on screen. Drag it to bring the pet back.",
+           L"Панель остаётся на экране. Потяните за неё, чтобы вернуть питомца."),
+        kCommandAllowOffscreen, sizing.allowOffscreen});
+
     auto& app = general.rows;
     app.push_back({Kind::Choice, text.menuLanguage, tr(L"Language for menus and cards.", L"Язык меню и карточек."),
         0, false, true, {{kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"},
@@ -755,6 +788,10 @@ void App::ExecuteCommand(uint32_t command) {
         return;
     }
     switch (command) {
+    case kCommandAllowOffscreen:
+        settings_.sizing.allowOffscreen = !settings_.sizing.allowOffscreen;
+        ApplySizing();
+        break;
     case kCommandUpdate:
         UpdatePet();
         break;

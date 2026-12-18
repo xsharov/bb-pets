@@ -59,7 +59,8 @@ private:
     PanelRow UpdateButton() const;
     void UpdatePet();
     void UpdatePanel();
-    void ChangeScale(int percent);
+    void ChangeScale(uint32_t command, int percent);
+    void ApplySizing();
     void ShowNoticeMenu(const Notice& notice, PointI screen);
     void ShowTrayMenu();
     void ExecuteCommand(uint32_t command);

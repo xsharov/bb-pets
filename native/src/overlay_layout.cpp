@@ -31,7 +31,7 @@ float Overlay::MascotHeightDip() const {
 }
 
 float Overlay::PetHeightDip() const {
-    return MascotHeightDip() + kToolbarExtent;
+    return MascotHeightDip() + kToolbarGap + sizing_.ToolbarHeight();
 }
 
 int Overlay::VisibleNoticeCount() const {
@@ -61,19 +61,17 @@ void Overlay::SetExpanded(bool expanded) {
 
 Overlay::Layout Overlay::ComputeLayout() const {
     Layout layout;
-    DisplayInfo display = DisplayFromPoint(PointI{anchor_.x + 1, anchor_.y + 1});
-    float scale = display.scale;
     const float mascotHeight = MascotHeightDip();
-    const PointI center = {anchor_.x + static_cast<int32_t>(mascotWidth_ * scale * 0.5f), anchor_.y + static_cast<int32_t>(mascotHeight * scale * 0.5f)};
-    DisplayInfo centerDisplay = DisplayFromPoint(center);
-    if (centerDisplay.id != display.id) {
-        display = std::move(centerDisplay);
-        scale = display.scale;
-    }
+    const float centerY = sizing_.allowOffscreen ? PetHeightDip() - sizing_.ToolbarHeight() * 0.5f : mascotHeight * 0.5f;
+    const PointI center = {anchor_.x + static_cast<int32_t>(mascotWidth_ * anchorScale_ * 0.5f),
+                           anchor_.y + static_cast<int32_t>(centerY * anchorScale_)};
+    const DisplayInfo display = DisplayFromPoint(center);
+    const float scale = display.scale;
     layout.monitor = display.id;
     layout.scale = scale;
     layout.work = display.work;
     layout.movable = display.movable;
+    layout.cardHeight = sizing_.CardHeight();
 
     const float mascotX = static_cast<float>(anchor_.x);
     const float mascotW = mascotWidth_ * scale;
@@ -88,7 +86,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const int cardCount = std::max(VisibleNoticeCount(), visiblePills);
     const float petHeight = PetHeightDip() * scale;
     const auto tray = ResolveTrayLayout(trayPlacement_, layoutValid_ ? std::optional(layout_.autoAbove) : std::nullopt,
-                                        static_cast<float>(anchor_.y), petHeight, work, scale, cardCount > 0);
+                                        static_cast<float>(anchor_.y), petHeight, work, scale, cardCount > 0, layout.cardHeight);
     layout.autoAbove = tray.autoAbove;
     layout.maxExpanded = tray.maxExpanded;
     const int capacity = std::min(cardCount, tray.maxExpanded);
@@ -96,17 +94,12 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float mascotY = tray.petTop;
     const float petBottom = mascotY + petHeight;
 
-    const float workWidth = static_cast<float>(work.right - work.left);
-    const float trayWidth = std::max(120.0f * scale, std::min(kTrayWidth * scale, workWidth - 2.0f * kScreenMargin * scale));
-    const float minTrayX = work.left + kScreenMargin * scale;
-    const float maxTrayX = work.right - kScreenMargin * scale - trayWidth;
-    float trayX = mascotX + mascotW * 0.5f - trayWidth * 0.5f;
-    trayX = maxTrayX < minTrayX ? minTrayX : std::clamp(trayX, minTrayX, maxTrayX);
-    const float trayHeight = capacity > 0 ? (capacity * kPillHeight + (capacity - 1) * kPillGap + kMaxPeeks * kPeekOffset) * scale : 0.0f;
+    const auto [trayX, trayWidth] = sizing_.PlaceCards(mascotX + mascotW * 0.5f, work, scale);
+    const float trayHeight = capacity > 0 ? (capacity * layout.cardHeight + (capacity - 1) * kPillGap + kMaxPeeks * kPeekOffset) * scale : 0.0f;
     const float nearEdge = trayAbove ? mascotY - kTrayGapAbove * scale : petBottom + kTrayGapBelow * scale;
     const float trayTop = trayAbove ? nearEdge - trayHeight : nearEdge;
 
-    const float barWidth = toolbarButtons_.Width() * scale;
+    const float barWidth = toolbarButtons_.Width() * sizing_.ToolbarScale() * scale;
     const float minBarX = static_cast<float>(work.left);
     const float barX = std::clamp(mascotX + (mascotW - barWidth) * 0.5f, minBarX, std::max(minBarX, work.right - barWidth));
     float left = std::min(mascotX, barX);
@@ -133,7 +126,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
                           (mascotY - originY) / scale + mascotHeight};
     const float toolbarLeft = (barX - originX) / scale;
     const float toolbarTop = layout.mascot.bottom + kToolbarGap;
-    layout.toolbar = {toolbarLeft, toolbarTop, toolbarLeft + barWidth / scale, toolbarTop + kToolbarHeight};
+    layout.toolbar = {toolbarLeft, toolbarTop, toolbarLeft + barWidth / scale, toolbarTop + sizing_.ToolbarHeight()};
     layout.trayLeft = (trayX - originX) / scale;
     layout.trayWidth = trayWidth / scale;
     layout.trayNearEdge = (nearEdge - originY) / scale;
@@ -143,6 +136,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
 
 Overlay::LayoutChange Overlay::Relayout() {
     const Layout next = ComputeLayout();
+    anchorScale_ = next.scale;
     window_.SetFrameClockDisplay(next.monitor);
     if (!layoutValid_) {
         layout_ = next;
@@ -152,7 +146,8 @@ Overlay::LayoutChange Overlay::Relayout() {
         return LayoutChange::Geometry;
     }
     const bool flipped = next.trayAbove != layout_.trayAbove;
-    if (flipped || !Near(next.scale, layout_.scale)) {
+    if (flipped || !Near(next.scale, layout_.scale) || !Near(next.trayWidth, layout_.trayWidth) ||
+        !Near(next.cardHeight, layout_.cardHeight)) {
         layout_ = next;
         lag_ = {};
         UpdatePillTargets();
@@ -261,8 +256,9 @@ void Overlay::UpdatePillTargets() {
     const int capacity = std::max(1, ExpandedCapacity());
     scrollOffset_ = std::clamp(scrollOffset_, 0, std::max(0, VisibleNoticeCount() - capacity));
     auto slot = [&](int k) {
-        const float y = layout_.trayAbove ? layout_.trayNearEdge - (k + 1) * kPillHeight - k * kPillGap : layout_.trayNearEdge + k * (kPillHeight + kPillGap);
-        return RectF{layout_.trayLeft, y, layout_.trayLeft + layout_.trayWidth, y + kPillHeight};
+        const float offset = k * (layout_.cardHeight + kPillGap);
+        const float y = layout_.trayNearEdge + (layout_.trayAbove ? -offset - layout_.cardHeight : offset);
+        return RectF{layout_.trayLeft, y, layout_.trayLeft + layout_.trayWidth, y + layout_.cardHeight};
     };
     int index = 0;
     for (PillState& pill : pills_) {
@@ -337,37 +333,33 @@ RectI Overlay::DipToWindowPx(const RectF& rect) const {
 }
 
 PointI Overlay::ClampAnchor(PointI anchor, const RectI& area, float scale) const {
-    const int32_t width = static_cast<int32_t>(std::lround(mascotWidth_ * scale));
-    const int32_t height = static_cast<int32_t>(std::lround(PetHeightDip() * scale));
-    const int32_t reserve = static_cast<int32_t>(std::lround(kBottomReserve * scale));
-    const int32_t maxX = std::max(area.left, area.right - width);
-    const int32_t maxY = std::max(area.top, area.bottom - height - reserve);
-    return PointI{std::clamp(anchor.x, area.left, maxX), std::clamp(anchor.y, area.top, maxY)};
+    return sizing_.Clamp(anchor, area, scale, static_cast<float>(mascotWidth_), MascotHeightDip(), toolbarButtons_.Width());
 }
 
 std::wstring Overlay::MonitorKey() const {
-    const int32_t width = static_cast<int32_t>(mascotWidth_ * layout_.scale);
-    const int32_t height = static_cast<int32_t>(MascotHeightDip() * layout_.scale);
-    return DisplayKey(DisplayFromPoint(PointI{anchor_.x + width / 2, anchor_.y + height / 2}).id);
+    return DisplayKey(layout_.monitor);
 }
 
 void Overlay::PlaceInitial(const Settings& settings) {
+    sizing_ = settings.sizing;
     trayPlacement_ = settings.trayPlacement;
     if (!settings.lastMonitorKey.empty()) {
         if (const std::optional<DisplayInfo> display = FindDisplay(settings.lastMonitorKey)) {
             if (const SavedPosition* saved = FindPosition(settings, settings.lastMonitorKey)) {
-                anchor_ = ClampAnchor(saved->anchor, display->movable, display->scale);
+                anchorScale_ = display->scale;
+                anchor_ = ClampAnchor(saved->anchor, sizing_.allowOffscreen ? display->work : display->movable, anchorScale_);
                 layoutValid_ = false;
                 return;
             }
         }
     }
     const DisplayInfo primary = PrimaryDisplay();
+    anchorScale_ = primary.scale;
     const float scale = primary.scale;
     const int32_t width = static_cast<int32_t>(std::lround(mascotWidth_ * scale));
     const int32_t height = static_cast<int32_t>(std::lround(PetHeightDip() * scale));
     const int32_t margin = static_cast<int32_t>(std::lround(kDefaultEdgeMargin * scale));
-    anchor_ = PointI{primary.work.right - width - margin, primary.work.bottom - height - margin};
+    anchor_ = ClampAnchor({primary.work.right - width - margin, primary.work.bottom - height - margin}, primary.work, scale);
     layoutValid_ = false;
 }
 
@@ -377,7 +369,8 @@ void Overlay::HandleDisplayChange() {
     }
     const Layout probe = ComputeLayout();
     if (!dragging_) {
-        anchor_ = ClampAnchor(anchor_, probe.movable, probe.scale);
+        anchorScale_ = probe.scale;
+        anchor_ = ClampAnchor(anchor_, sizing_.allowOffscreen ? probe.work : probe.movable, probe.scale);
     }
     frameValid_ = false;
     ApplyLayout(true);
@@ -387,6 +380,20 @@ void Overlay::HandleDisplayChange() {
 void Overlay::SetTrayPlacement(TrayPlacement placement) {
     if (trayPlacement_ == placement) return;
     trayPlacement_ = placement;
+    ApplyLayout(true);
+    ScheduleTimer();
+}
+
+void Overlay::ConstrainPosition() {
+    if (!layoutValid_) return;
+    anchor_ = ClampAnchor(anchor_, sizing_.allowOffscreen ? layout_.work : layout_.movable, layout_.scale);
+}
+
+void Overlay::SetSizing(const OverlaySizing& sizing) {
+    if (sizing_ == sizing) return;
+    sizing_ = sizing;
+    snapping_ = false;
+    ConstrainPosition();
     ApplyLayout(true);
     ScheduleTimer();
 }
@@ -404,9 +411,8 @@ void Overlay::SetMascotWidth(int widthDip) {
     const int32_t newHeight = static_cast<int32_t>(MascotHeightDip() * scale);
     anchor_.x += oldWidth / 2 - newWidth / 2;
     anchor_.y += oldHeight - newHeight;
-    if (layoutValid_) {
-        anchor_ = ClampAnchor(anchor_, layout_.movable, layout_.scale);
-    }
+    snapping_ = false;
+    ConstrainPosition();
     frameValid_ = false;
     ApplyLayout(true);
     ScheduleTimer();

@@ -51,6 +51,13 @@ Settings LoadSettings() {
         settings.otherModePetsFolder = Widen(root["otherModePetsFolder"].str());
     }
     settings.mascotWidth = static_cast<int>(root["mascotWidth"].integer(settings.mascotWidth));
+    const auto percent = [&](const char* key, int minimum = metrics::kMinScale) {
+        return static_cast<int>(std::clamp<int64_t>(root[key].integer(100), minimum, metrics::kMaxScale));
+    };
+    settings.sizing.cardWidth = percent("cardWidthPercent");
+    settings.sizing.cardHeight = percent("cardHeightPercent", metrics::kMinCardHeightScale);
+    settings.sizing.toolbar = percent("toolbarPercent");
+    settings.sizing.allowOffscreen = root["allowOffscreen"].boolean(false);
     if constexpr (kStandalone) settings.showTitles = root["showTitles"].boolean(true);
     settings.showActivity = root["showActivity"].boolean(settings.showActivity);
     const auto& placement = root["trayPlacement"].str();
@@ -99,6 +106,10 @@ bool SaveSettings(const Settings& settings) {
     root.set("petsFolder", Json::MakeString(Narrow(settings.petsFolder)));
     root.set("otherModePetsFolder", Json::MakeString(Narrow(settings.otherModePetsFolder)));
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
+    root.set("cardWidthPercent", Json::MakeInteger(settings.sizing.cardWidth));
+    root.set("cardHeightPercent", Json::MakeInteger(settings.sizing.cardHeight));
+    root.set("toolbarPercent", Json::MakeInteger(settings.sizing.toolbar));
+    root.set("allowOffscreen", Json::MakeBool(settings.sizing.allowOffscreen));
     if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));
     root.set("showActivity", Json::MakeBool(settings.showActivity));
     for (const auto& [mode, key] : kTrayPlacements) {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "geometry.h"
-#include "overlay_metrics.h"
+#include "overlay_sizing.h"
 #include "tray_placement.h"
 
 #include <cstdint>
@@ -24,6 +24,7 @@ struct Settings {
     std::wstring petsFolder = L"auto";
     std::wstring otherModePetsFolder = L"auto";
     int mascotWidth = metrics::kDefaultMascotWidth;
+    OverlaySizing sizing;
     bool showActivity = true;
     TrayPlacement trayPlacement = TrayPlacement::Auto;
     bool showDotsButton = false;

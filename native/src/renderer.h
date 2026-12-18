@@ -96,6 +96,7 @@ private:
     void DrawPillContent(const PillVisual& pill, const Palette& palette);
     void DrawPattern(const PillVisual& pill, const Palette& palette);
     void DrawIcon(PillIcon icon, const D2D1_RECT_F& box, const Palette& palette, float opacity);
+    void DrawToolbarContents(const ToolbarVisual& bar);
     void DrawToolbarIcon(ToolbarIcon icon, PointF center, const D2D1_COLOR_F& color);
 
     ComPtr<ID2D1Factory1> d2dFactory_;

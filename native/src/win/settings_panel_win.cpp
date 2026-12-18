@@ -28,10 +28,10 @@ constexpr int kBody = 124;
 constexpr int kBottom = 22;
 constexpr int kTrackLeft = 92;
 constexpr int kTrackRight = kWidth - kTrackLeft;
-constexpr int kTabWidth = 152;
+constexpr int kTabWidth = 456 / PanelModel::kPageCount;
 constexpr int kClose = -2;
 constexpr int kNone = -1;
-constexpr int kFirstRow = 3;
+constexpr int kFirstRow = PanelModel::kPageCount;
 
 struct Painter {
     ID2D1RenderTarget* canvas;
@@ -110,7 +110,7 @@ struct Painter {
         canvas->DrawLine(Point2F(469, 32), Point2F(459, 42), ink, 1.6f);
 
         Pill(Box(20, 72, 484, 112), 20, ColorF(0x142946, dark ? .35f : .1f), .22f);
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < kFirstRow; ++i) {
             float x = 24.f + i * kTabWidth;
             const auto tab = Box(x, 76, x + kTabWidth, 108);
             if (i == page) {
@@ -156,10 +156,10 @@ struct Painter {
                 Label(row.enabled ? L"→" : L"…", Box(432, y + 15, 466, y + 51), 19, blue, true, true);
             } else {
                 Pill(Box(403, y + 12, 466, y + 42), 15, ColorF(0x278fff, .15f), .25f);
-                Label(std::to_wstring(model.scale) + L"%", Box(403, y + 12, 466, y + 42), 14, blue, true, true);
-                const float pos = kTrackLeft + (model.scale - metrics::kMinScale) *
-                    float(kTrackRight - kTrackLeft) / (metrics::kMaxScale - metrics::kMinScale);
-                Label(L"50%", Box(38, y + 58, 76, y + 86), 12, muted, true);
+                Label(std::to_wstring(row.percent) + L"%", Box(403, y + 12, 466, y + 42), 14, blue, true, true);
+                const float pos = kTrackLeft + (row.percent - row.minimum) *
+                    float(kTrackRight - kTrackLeft) / (metrics::kMaxScale - row.minimum);
+                Label(std::to_wstring(row.minimum) + L"%", Box(38, y + 58, 76, y + 86), 12, muted, true);
                 Label(L"200%", Box(432, y + 58, 475, y + 86), 12, muted, true);
                 Pill(Box(kTrackLeft, y + 69, kTrackRight, y + 75), 3, ColorF(0x7f91ae, .36f));
                 if (pos > kTrackLeft) Pill(Box(kTrackLeft, y + 69, pos, y + 75), 3, accent);
@@ -268,17 +268,20 @@ struct SettingsPanel::State {
         return kNone;
     }
 
-    void SetScale(int value) {
-        value = std::clamp(value, metrics::kMinScale, metrics::kMaxScale);
-        if (value == model.scale) return;
-        model.scale = value;
-        scale(value);
+    void SetScale(int id, int value) {
+        auto& row = model.pages[page].rows[id - kFirstRow];
+        value = std::clamp(value, row.minimum, metrics::kMaxScale);
+        if (value == row.percent) return;
+        row.percent = value;
+        scale(row.command, value);
         InvalidateRect(window, nullptr, FALSE);
     }
 
     void Slide(int x) {
+        if (pressed < kFirstRow || pressed >= Count() || Row(pressed).kind != Kind::Scale) return;
+        const int minimum = Row(pressed).minimum;
         const float fraction = (x - kTrackLeft) / float(kTrackRight - kTrackLeft);
-        SetScale(metrics::kMinScale + static_cast<int>(std::lround(fraction * (metrics::kMaxScale - metrics::kMinScale))));
+        SetScale(pressed, minimum + static_cast<int>(std::lround(fraction * (metrics::kMaxScale - minimum))));
     }
 
     void Activate(int id) {
@@ -317,14 +320,14 @@ struct SettingsPanel::State {
                 focus = (focus + direction + Count()) % Count();
             } while (focus >= kFirstRow && !Row(focus).enabled);
         } else if (focus >= kFirstRow && Row(focus).kind == Kind::Scale) {
-            if (key == VK_LEFT || key == VK_DOWN) SetScale(model.scale - 1);
-            if (key == VK_RIGHT || key == VK_UP) SetScale(model.scale + 1);
-            if (key == VK_HOME) SetScale(metrics::kMinScale);
-            if (key == VK_END) SetScale(metrics::kMaxScale);
+            if (key == VK_LEFT || key == VK_DOWN) SetScale(focus, Row(focus).percent - 1);
+            if (key == VK_RIGHT || key == VK_UP) SetScale(focus, Row(focus).percent + 1);
+            if (key == VK_HOME) SetScale(focus, Row(focus).minimum);
+            if (key == VK_END) SetScale(focus, metrics::kMaxScale);
         } else if (key == VK_SPACE || key == VK_RETURN) {
             Activate(focus);
         } else if (focus < kFirstRow && (key == VK_LEFT || key == VK_RIGHT)) {
-            focus = (page + (key == VK_LEFT ? 2 : 1)) % 3;
+            focus = (page + (key == VK_LEFT ? kFirstRow - 1 : 1)) % kFirstRow;
             Activate(focus);
         }
         InvalidateRect(window, nullptr, FALSE);

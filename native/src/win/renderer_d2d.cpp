@@ -551,7 +551,7 @@ void Renderer::DrawPattern(const PillVisual& pill, const Palette& palette) {
     auto& pattern = pill.harness == Harness::Codex ? codexPattern_ : bbPattern_;
     if (!pattern) {
         ComPtr<ID2D1BitmapRenderTarget> canvas;
-        const auto size = D2D1::SizeF(metrics::kTrayWidth, metrics::kPillHeight);
+        const auto size = D2D1::SizeF(kPatternWidth, kPatternCanvasHeight);
         if (FAILED(target_->CreateCompatibleRenderTarget(size, &canvas))) return;
         auto mark = Logo(d2dFactory_.Get(), brand::Word(pill.harness), {}, kPatternHeight);
         if (!mark) return;
@@ -567,7 +567,8 @@ void Renderer::DrawPattern(const PillVisual& pill, const Palette& palette) {
         if (FAILED(canvas->EndDraw()) || FAILED(canvas->GetBitmap(&bitmap)) || FAILED(target_->CreateBitmapBrush(bitmap.Get(), &pattern))) return;
     }
     pattern->SetOpacity(pill.opacity * PatternOpacity(dark_));
-    pattern->SetTransform(D2D1::Matrix3x2F::Translation(pill.rect.left, pill.rect.top));
+    pattern->SetTransform(D2D1::Matrix3x2F::Translation((pill.rect.left + pill.rect.right - kPatternWidth) * 0.5f,
+                                                       (pill.rect.top + pill.rect.bottom - kPatternCanvasHeight) * 0.5f));
     const auto box = Inflate(ToD2D(pill.rect), -1.0f, -1.0f);
     target_->FillRoundedRectangle(D2D1::RoundedRect(box, metrics::kPillRadius - 1, metrics::kPillRadius - 1), pattern.Get());
 }
@@ -575,7 +576,7 @@ void Renderer::DrawPattern(const PillVisual& pill, const Palette& palette) {
 void Renderer::DrawPillContent(const PillVisual& pill, const Palette& palette) {
     float left = pill.rect.left + kPaddingX;
     const float right = pill.rect.right - kTextInsetRight;
-    const float top = pill.rect.top + kPaddingY;
+    const float top = pill.rect.top + PaddingY(pill.rect.bottom - pill.rect.top);
     const PillIcon icon = pill.loading ? PillIcon::Working : pill.icon;
     if (icon != PillIcon::None) {
         const float iconTop = (pill.rect.top + pill.rect.bottom - kIconSize) * 0.5f;
@@ -623,9 +624,19 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
     if (partial_ && (bar.rect.top - 2) * scale_ >= partialRect_.bottom) {
         return;
     }
+    D2D1::Matrix3x2F previous;
+    target_->GetTransform(&previous);
+    target_->SetTransform(D2D1::Matrix3x2F::Scale(bar.Scale(), bar.Scale()) *
+                          D2D1::Matrix3x2F::Translation(bar.rect.left, bar.rect.top) * previous);
+    DrawToolbarContents(bar);
+    target_->SetTransform(previous);
+}
+
+void Renderer::DrawToolbarContents(const ToolbarVisual& bar) {
     const Palette palette = Palette::For(dark_);
-    const toolbar::Parts parts(bar, bar.rect.left, bar.rect.top);
-    FillMaterial(D2D1::RoundedRect(ToD2D(bar.rect), metrics::kToolbarRadius, metrics::kToolbarRadius), palette, 1.0f, false);
+    const toolbar::Parts parts(bar, 0, 0);
+    const auto bounds = D2D1::RectF(0, 0, bar.buttons.Width(), metrics::kToolbarHeight);
+    FillMaterial(D2D1::RoundedRect(bounds, metrics::kToolbarRadius, metrics::kToolbarRadius), palette, 1.0f, false);
     if (bar.hovered != ToolbarButton::None) {
         target_->FillRoundedRectangle(D2D1::RoundedRect(ToD2D(parts.highlight), kButtonRadius, kButtonRadius), Brush(palette.hoverOverlay, 1.0f));
     }

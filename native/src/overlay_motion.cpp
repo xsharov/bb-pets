@@ -135,22 +135,26 @@ Overlay::LagRange Overlay::LagLimits() const {
     const RectF& mascot = layout_.mascot;
     const RectF& content = renderer_.SpriteContentBounds();
     const float mascotHeight = mascot.bottom - mascot.top;
-    range.minX = std::min(0.0f, kPillShadowSide - bounds.left);
-    range.maxX = std::max(0.0f, width - kPillShadowSide - bounds.right);
+    const float left = std::max(0.f, (layout_.work.left - layout_.window.left) / layout_.scale);
+    const float right = std::min(width, (layout_.work.right - layout_.window.left) / layout_.scale);
+    range.minX = std::min(0.0f, left + kPillShadowSide - bounds.left);
+    range.maxX = std::max(0.0f, right - kPillShadowSide - bounds.right);
     if (layout_.trayAbove) {
-        range.minY = std::min(0.0f, kPillShadowTop - bounds.top);
+        const float top = std::max(0.f, (layout_.work.top - layout_.window.top) / layout_.scale);
+        range.minY = std::min(0.0f, top + kPillShadowTop - bounds.top);
         range.maxY = std::max(0.0f, mascot.top + content.top * mascotHeight - bounds.bottom);
     } else {
         range.minY = std::min(0.0f, layout_.toolbar.bottom - bounds.top);
-        range.maxY = std::max(0.0f, height - kPillShadowBottom - bounds.bottom);
+        const float bottom = std::min(height, (layout_.work.bottom - layout_.window.top) / layout_.scale);
+        range.maxY = std::max(0.0f, bottom - kPillShadowBottom - bounds.bottom);
     }
     return range;
 }
 
 void Overlay::ShiftLag(float dx, float dy) {
     const LagRange range = LagLimits();
-    lag_.x = SoftShift(lag_.x, dx, range.minX, range.maxX);
-    lag_.y = SoftShift(lag_.y, dy, range.minY, range.maxY);
+    lag_.x = std::clamp(SoftShift(lag_.x, dx, range.minX, range.maxX), range.minX, range.maxX);
+    lag_.y = std::clamp(SoftShift(lag_.y, dy, range.minY, range.maxY), range.minY, range.maxY);
 }
 
 bool Overlay::StepAnimations(double now, bool& relayout) {
@@ -296,11 +300,13 @@ void Overlay::ScheduleTimer() {
     window_.SetTimer(kAnimationTimer, static_cast<uint32_t>(delay));
 }
 
-PointI Overlay::DragAnchor(PointI cursor) const {
-    const float scale = layout_.scale;
+PointI Overlay::DragAnchor(PointI cursor) {
+    const auto display = DisplayFromPoint(cursor);
+    const float scale = display.scale;
+    anchorScale_ = scale;
     const PointI anchor = {cursor.x - static_cast<int32_t>(std::lround(grabFractionX_ * mascotWidth_ * scale)),
                            cursor.y - static_cast<int32_t>(std::lround(grabFractionY_ * MascotHeightDip() * scale))};
-    return ClampAnchor(anchor, DisplayFromPoint(cursor).movable, scale);
+    return ClampAnchor(anchor, sizing_.allowOffscreen ? display.work : display.movable, scale);
 }
 
 Overlay::LayoutChange Overlay::StepDrag(int64_t now) {

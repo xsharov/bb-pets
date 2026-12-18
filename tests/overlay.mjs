@@ -14,6 +14,7 @@ const settingsPath = join(home, 'settings.json')
 const id = '01980932-c845-7123-abcd-000000000001'
 writeFileSync(settingsPath, JSON.stringify({
   pet: 'builtin:pip', petsFolder: 'bb', greetedPets: ['builtin:pip'], hotkey: '', showDotsButton: true, dictateInDots: true,
+  cardWidthPercent: 160, cardHeightPercent: 87, toolbarPercent: 125, allowOffscreen: true,
   muted: ['muted', `codex:${id}:ssh:muted`],
   dismissed: [{id: 'dismissed', turn: '1'}, {id: `codex:${id}:ssh:hidden`, turn: '1'}], language: 'ru',
 }))
@@ -91,6 +92,10 @@ try {
   assert.equal(saved.pet, 'builtin:pip')
   assert.equal(saved.v2Plus, false)
   assert.equal(saved.showDotsButton, true)
+  assert.equal(saved.cardWidthPercent, 160)
+  assert.equal(saved.cardHeightPercent, 87)
+  assert.equal(saved.toolbarPercent, 125)
+  assert.equal(saved.allowOffscreen, true)
   assert.equal(saved.trayPlacement, 'auto')
   assert.equal(saved.dictateInDots, true)
   assert.equal(saved.theme, 'light')
@@ -143,6 +148,15 @@ const enabled = { pet: 'builtin:plus', v2Plus: true, otherModePet: 'codex:other'
 assert.deepEqual(launch(), regular)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).showDotsButton, false)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).dictateInDots, false)
+const dimensions = () => {
+  const { cardWidthPercent, cardHeightPercent, toolbarPercent, allowOffscreen } = JSON.parse(readFileSync(firstSettings, 'utf8'))
+  return [cardWidthPercent, cardHeightPercent, toolbarPercent, allowOffscreen]
+}
+assert.deepEqual(dimensions(), [100, 100, 100, false])
+launch({ cardWidthPercent: 1, cardHeightPercent: 0, toolbarPercent: 300 })
+assert.deepEqual(dimensions(), [50, 75, 200, false])
+launch({ cardWidthPercent: 500, cardHeightPercent: 280, toolbarPercent: -1 })
+assert.deepEqual(dimensions(), [200, 200, 50, false])
 for (const trayPlacement of ['auto', 'above', 'below', 'inverted', 'unknown']) {
   launch({ trayPlacement })
   assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).trayPlacement, trayPlacement === 'unknown' ? 'auto' : trayPlacement)

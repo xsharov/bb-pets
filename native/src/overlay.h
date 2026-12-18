@@ -40,6 +40,7 @@ public:
     Renderer& Graphics() { return renderer_; }
 
     void PlaceInitial(const Settings& settings);
+    void SetSizing(const OverlaySizing& sizing);
     void SetMascotWidth(int widthDip);
     void SetToolbar(Harnesses harnesses, bool showDots);
     void SetNotices(std::vector<Notice> notices, PetAnim mascotAnim);
@@ -84,6 +85,7 @@ private:
         RectF toolbar = {};
         float trayLeft = 0.0f;
         float trayWidth = 0.0f;
+        float cardHeight = 0.0f;
         float trayNearEdge = 0.0f;
         bool trayAbove = true;
         bool autoAbove = true;
@@ -154,8 +156,9 @@ private:
     void UpdateHover(const Hit& hit);
     void PollHover();
     LayoutChange MoveAnchor(PointI anchor);
+    void ConstrainPosition();
     PointI ClampAnchor(PointI anchor, const RectI& area, float scale) const;
-    PointI DragAnchor(PointI cursor) const;
+    PointI DragAnchor(PointI cursor);
     LayoutChange StepDrag(int64_t now);
     void StartSnap(PointI cursor);
     LayoutChange StepSnap(double now);
@@ -170,6 +173,8 @@ private:
     bool shown_ = false;
 
     PointI anchor_ = {};
+    OverlaySizing sizing_;
+    float anchorScale_ = 1.f;
     int mascotWidth_ = metrics::kDefaultMascotWidth;
     ToolbarButtons toolbarButtons_;
     bool showHarnessMarks_ = false;

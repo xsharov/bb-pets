@@ -17,7 +17,6 @@ inline constexpr float kTrayGapBelow = 12.0f;
 inline constexpr float kToolbarHeight = 36.0f;
 inline constexpr float kToolbarRadius = 10.0f;
 inline constexpr float kToolbarGap = 10.0f;
-inline constexpr float kToolbarExtent = kToolbarGap + kToolbarHeight;
 inline constexpr float kWindowMargin = 18.0f;
 inline constexpr float kScreenMargin = 12.0f;
 inline constexpr float kDefaultEdgeMargin = 24.0f;
@@ -38,6 +37,7 @@ inline constexpr int kDragThresholdPx = 4;
 inline constexpr int kDefaultMascotWidth = 112;
 inline constexpr int kMinScale = 50;
 inline constexpr int kMaxScale = 200;
+inline constexpr int kMinCardHeightScale = 75;
 
 constexpr int WidthForScale(int percent) {
     return (percent * kDefaultMascotWidth + 50) / 100;

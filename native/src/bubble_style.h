@@ -16,7 +16,13 @@ inline constexpr float kPatternAngle = -12.0f;
 inline constexpr float kLineHeight = 16.0f;
 inline constexpr float kLineGap = 2.0f;
 inline constexpr float kPaddingX = 12.0f;
-inline constexpr float kPaddingY = (metrics::kPillHeight - 2 * kLineHeight - kLineGap) * 0.5f;
+inline constexpr float kPatternWidth = metrics::kTrayWidth * metrics::kMaxScale / 100.f;
+inline constexpr float kPatternCanvasHeight = metrics::kPillHeight * metrics::kMaxScale / 100.f;
+
+inline float PaddingY(float height) {
+    return (height - 2 * kLineHeight - kLineGap) * 0.5f;
+}
+
 inline constexpr float kIconSize = 16.0f;
 inline constexpr float kIconGap = 10.0f;
 inline constexpr float kButtonRadius = 6.0f;
@@ -32,11 +38,11 @@ inline float PatternOpacity(bool dark) {
 template<class Draw>
 void Pattern(Harness source, Draw draw) {
     const float step = source == Harness::Codex ? 135.0f : 72.0f;
-    const float reach = metrics::kTrayWidth * 0.5f + step;
-    for (int row = -3; row <= 3; ++row) {
+    const float reach = kPatternWidth * 0.5f + step;
+    for (int row = -4; row <= 4; ++row) {
         const float offset = step * (row % 2 == 0 ? 0.625f : 0.125f);
         for (float x = offset - step * static_cast<int>(reach / step); x <= reach; x += step) {
-            const float strength = std::clamp(0.65f + x / metrics::kTrayWidth, 0.42f, 1.0f);
+            const float strength = std::clamp(0.65f + x / kPatternWidth, 0.42f, 1.0f);
             draw(PointF{x, row * 40.5f + 12.0f}, strength);
         }
     }

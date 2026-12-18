@@ -47,7 +47,6 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     cp::SettingsPanel::Scale scale;
     cp::PanelModel model;
     int page;
-    NSTextField* percent;
 }
 - (void)renderAt:(cp::PointI)origin;
 - (void)refresh;
@@ -75,12 +74,18 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     command(static_cast<uint32_t>(sender.tag));
 }
 
-- (void)resizePet:(NSSlider*)sender {
+- (void)resizeItem:(NSSlider*)sender {
     const int value = static_cast<int>(std::lround(sender.doubleValue));
-    if (model.scale == value) return;
-    model.scale = value;
-    percent.stringValue = ToNSString(std::to_wstring(value) + L"%");
-    scale(value);
+    auto& rows = model.pages[page].rows;
+    for (auto& row : rows) {
+        if (row.command != sender.tag || row.kind != Kind::Scale) continue;
+        if (row.percent == value) return;
+        row.percent = value;
+        NSTextField* percent = (NSTextField*)[sender.superview viewWithTag:-sender.tag];
+        percent.stringValue = ToNSString(std::to_wstring(value) + L"%");
+        scale(row.command, value);
+        return;
+    }
 }
 
 - (void)refresh {
@@ -132,8 +137,9 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     close.imageScaling = NSImageScaleProportionallyUpOrDown;
     [glass addSubview:close];
 
-    auto* tabs = [NSSegmentedControl segmentedControlWithLabels:@[ToNSString(model.pages[0].label), ToNSString(model.pages[1].label),
-                                                                ToNSString(model.pages[2].label)]
+    auto* labels = [NSMutableArray<NSString*> array];
+    for (const auto& tab : model.pages) [labels addObject:ToNSString(tab.label)];
+    auto* tabs = [NSSegmentedControl segmentedControlWithLabels:labels
                                                 trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(chooseTab:)];
     tabs.controlSize = NSControlSizeLarge;
     tabs.frame = NSMakeRect(20, height - 110, 464, 36);
@@ -145,7 +151,6 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     card.layer.backgroundColor = [NSColor colorWithWhite:1 alpha:model.dark ? .08 : .53].CGColor;
     [glass addSubview:card];
     int top = current.Height();
-    percent = nil;
     for (const auto& row : current.rows) {
         if (top < current.Height()) {
             auto* line = [[NSBox alloc] initWithFrame:NSMakeRect(18, top, 428, 1)];
@@ -174,13 +179,14 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
             }
             control = popup;
         } else if (row.kind == Kind::Scale) {
-            percent = Label(card, ToNSString(std::to_wstring(model.scale) + L"%"), NSMakeRect(380, top - 43, 66, 24), 15);
+            auto* percent = Label(card, ToNSString(std::to_wstring(row.percent) + L"%"), NSMakeRect(380, top - 43, 66, 24), 15);
+            percent.tag = -static_cast<NSInteger>(row.command);
             percent.alignment = NSTextAlignmentCenter;
             percent.textColor = NSColor.systemBlueColor;
-            Label(card, @"50%", NSMakeRect(18, top - 81, 40, 18), 12, true);
+            Label(card, ToNSString(std::to_wstring(row.minimum) + L"%"), NSMakeRect(18, top - 81, 40, 18), 12, true);
             Label(card, @"200%", NSMakeRect(412, top - 81, 46, 18), 12, true);
-            auto* slider = [NSSlider sliderWithValue:model.scale minValue:cp::metrics::kMinScale maxValue:cp::metrics::kMaxScale
-                                            target:self action:@selector(resizePet:)];
+            auto* slider = [NSSlider sliderWithValue:row.percent minValue:row.minimum maxValue:cp::metrics::kMaxScale
+                                            target:self action:@selector(resizeItem:)];
             slider.frame = NSMakeRect(63, top - 85, 338, 26);
             slider.continuous = YES;
             control = slider;

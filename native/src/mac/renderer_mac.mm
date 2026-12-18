@@ -585,7 +585,9 @@ void Renderer::DrawPill(const PillVisual& pill) {
             Place(layers.pattern, CGRectMake(1, 1, width - 2, height - 2));
             const auto ink = scene.palette.Brand(source);
             layers.pattern.opacity = PatternOpacity(scene.dark);
-            const CGSize size = CGSizeMake(metrics::kTrayWidth, metrics::kPillHeight);
+            const CGSize size = CGSizeMake(kPatternWidth, kPatternCanvasHeight);
+            layers.pattern.contentsRect = CGRectMake((1 - width / size.width) * 0.5, (1 - height / size.height) * 0.5,
+                                                     width / size.width, height / size.height);
             layers.pattern.contents = scene.Drawing(std::wstring(L"pattern-") + HarnessName(source), size, ^(CGContextRef context) {
                 CGContextTranslateCTM(context, size.width * 0.5, size.height * 0.5);
                 CGContextRotateCTM(context, kPatternAngle * 0.01745329252);
@@ -605,7 +607,7 @@ void Renderer::DrawPill(const PillVisual& pill) {
     const bool hasIcon = pill.contentVisible && icon != PillIcon::None;
     const float left = kPaddingX + (hasIcon ? kIconSize + kIconGap : 0.0f);
     const float right = width - kTextInsetRight;
-    const float top = kPaddingY;
+    const float top = PaddingY(height);
     const bool contentChanged = reshaped || layers.contentVisible != pill.contentVisible || layers.iconKind != pill.icon || layers.titleText != pill.title ||
                                 layers.subtitleText != pill.subtitle || layers.loading != pill.loading;
     if (contentChanged) {
@@ -747,9 +749,10 @@ void Renderer::DrawToolbar(const ToolbarVisual& bar) {
         layers.content = NewLayer(layers.container);
         layers.label = NewLayer(layers.container);
     }
-    Place(layers.container, ToCG(bar.rect));
-    [scene.order addObject:layers.container];
     const CGRect bounds = CGRectMake(0, 0, bar.buttons.Width(), metrics::kToolbarHeight);
+    Place(layers.container, CGRectMake(bar.rect.left, bar.rect.top, bounds.size.width, bounds.size.height));
+    layers.container.affineTransform = CGAffineTransformMakeScale(bar.Scale(), bar.Scale());
+    [scene.order addObject:layers.container];
     if (layers.version != scene.version || layers.buttons != bar.buttons) {
         scene.ConfigureMaterial(layers.material, bounds, metrics::kToolbarRadius, false);
         Place(layers.content, bounds);
