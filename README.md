@@ -114,7 +114,7 @@ Use `bb desktop-pets show` after closing the pet from its menu. To upgrade a ZIP
 
 ## Smooth animation (v2-plus)
 
-**Off by default** in both BB Pets and standalone Codex Pets. Both editions include `ardelia-plus`, `fern-goth-plus` and `frieren-goth-plus`.
+**Off by default** in both BB Pets and standalone Codex Pets. Both editions include `ardelia-plus`, `reflux-plus`, `fern-goth-plus` and `frieren-goth-plus`.
 
 1. Right-click your pet, open **Settings → Pet** and turn on **Smooth animation**. The app reloads the list for that mode and selects `ardelia-plus` on first use.
 2. Open **Pet** to choose another compatible pet. Enable **Follow the cursor** to use the 48 gaze poses.

@@ -22,7 +22,7 @@ test('the standalone ZIP follows local and remote Codex changes with no BB, stdi
   const runtime = windows ? join(resources, 'node.exe') : join(folder, 'Codex Pets.app/Contents/Helpers/node')
   assert.ok(existsSync(join(resources, 'NODE-LICENSE')))
   assert.ok(existsSync(join(resources, 'service/node_modules/ws/LICENSE')))
-  for (const name of ['ardelia-plus', 'fern-goth-plus', 'frieren-goth-plus']) {
+  for (const name of ['ardelia-plus', 'fern-goth-plus', 'frieren-goth-plus', 'reflux-plus']) {
     const dir = join(resources, 'pets', name)
     assert.deepEqual(readdirSync(dir).sort(), ['pet.json', 'spritesheet.webp'])
     const manifest = JSON.parse(readFileSync(join(dir, 'pet.json'), 'utf8'))

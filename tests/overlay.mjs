@@ -164,7 +164,7 @@ const legacy = 'builtin:ardelia'
 assert.equal(launch({ v2Plus: true, pet: legacy, greetedPets: [legacy] }, builtins).pet, firstBuiltin)
 assert.deepEqual(JSON.parse(readFileSync(firstSettings, 'utf8')).greetedPets, [firstBuiltin])
 assert.equal(launch({ ...regular, otherModePet: legacy }, builtins).otherModePet, firstBuiltin)
-for (const name of ['fern-goth-plus', 'frieren-goth-plus']) {
+for (const name of ['fern-goth-plus', 'frieren-goth-plus', 'reflux-plus']) {
   const pet = 'builtin:' + name
   assert.equal(launch({ v2Plus: true, pet }, builtins).pet, pet)
 }
