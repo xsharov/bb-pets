@@ -33,6 +33,33 @@ constexpr int kClose = -2;
 constexpr int kNone = -1;
 constexpr int kFirstRow = PanelModel::kPageCount;
 
+bool EnableBlur(HWND window) {
+    struct AccentPolicy { int state, flags, color, animation; };
+    struct Attribute { int key; void* data; size_t size; };
+    using SetAttribute = BOOL(WINAPI*)(HWND, Attribute*);
+    static const auto set = reinterpret_cast<SetAttribute>(reinterpret_cast<void*>(
+        GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute")));
+    constexpr int kAccentPolicy = 19;
+    constexpr int kBlurBehind = 3;
+    AccentPolicy policy{kBlurBehind, 0, 0, 0};
+    Attribute attribute{kAccentPolicy, &policy, sizeof(policy)};
+    if (set && set(window, &attribute)) return true;
+    const int backdrop = 3;
+    const MARGINS frame{-1, -1, -1, -1};
+    return SUCCEEDED(DwmSetWindowAttribute(window, 38, &backdrop, sizeof(backdrop))) &&
+           SUCCEEDED(DwmExtendFrameIntoClientArea(window, &frame));
+}
+
+bool AllowTransparency() {
+    HIGHCONTRASTW contrast{sizeof(HIGHCONTRASTW)};
+    if (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) &&
+        (contrast.dwFlags & HCF_HIGHCONTRASTON)) return false;
+    DWORD enabled = 1;
+    DWORD size = sizeof(enabled);
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                        L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &enabled, &size) != ERROR_SUCCESS || enabled != 0;
+}
+
 struct Painter {
     ID2D1RenderTarget* canvas;
     IDWriteFactory* fonts;
@@ -79,16 +106,16 @@ struct Painter {
         const bool dark = model.dark;
         const ColorF white(0xffffff, 1);
         const ColorF text(dark ? 0xf6faff : 0x12213c, 1);
-        const ColorF muted(dark ? 0xc3cfdf : 0x465871, 1);
+        const ColorF muted(dark ? 0xd7e2f1 : 0x32425a, 1);
         const ColorF accent(dark ? 0x3998ff : 0x0878ef, 1);
         const ColorF blue(dark ? 0x93d1ff : 0x005bbc, 1);
         const ColorF control(dark ? 0xffffff : 0x365985, dark ? .10f : .09f);
         const auto& current = model.pages[page];
         const float bottom = static_cast<float>(kBody + current.Height());
-        canvas->Clear(ColorF(dark ? 0x101727 : 0xe9f1fb, glass ? .63f : 1.f));
-        Glow(0, 0, 380, ColorF(0x54cdff, dark ? .24f : .38f));
-        Glow(493, 52, 310, ColorF(0xb394ff, dark ? .25f : .32f));
-        Glow(376, bottom + 64, 250, ColorF(0x52e6da, .18f));
+        canvas->Clear(ColorF(dark ? 0x070e1b : 0xf1f6fc, glass ? (dark ? .56f : .57f) : 1.f));
+        Glow(0, 0, 340, ColorF(0xc0eaff, dark ? .09f : .17f));
+        Glow(493, 52, 300, ColorF(0xe4ddff, dark ? .06f : .14f));
+        Glow(376, bottom + 64, 250, ColorF(0x8bf5e8, .06f));
         auto ring = [&](int id, D2D1_RECT_F rect, float r) {
             if (focus != id) return;
             ink->SetColor(accent);
@@ -115,14 +142,13 @@ struct Painter {
             const auto tab = Box(x, 76, x + kTabWidth, 108);
             if (i == page) {
                 Pill(Box(x, 78, x + kTabWidth, 110), 16, ColorF(0x04152c, .1f));
-                Pill(tab, 16, ColorF(dark ? 0x576986 : 0xffffff, .88f), dark ? .3f : .9f);
+                Pill(tab, 16, ColorF(dark ? 0x576986 : 0xffffff, .65f), dark ? .38f : .8f);
             } else if (hover == i) Pill(tab, 16, ColorF(0xffffff, .17f));
             Label(model.pages[i].label, tab, 14, i == page ? text : muted, true, true);
             ring(i, tab, 16);
         }
 
-        Pill(Box(20, kBody + 3, 484, bottom + 3), 22, ColorF(0x162f52, .06f));
-        Pill(Box(20, kBody, 484, bottom), 22, ColorF(dark ? 0x263346 : 0xffffff, dark ? .65f : .62f), dark ? .21f : .82f);
+        Pill(Box(20, kBody, 484, bottom), 22, ColorF(dark ? 0x0d1523 : 0xffffff, dark ? .26f : .27f), dark ? .24f : .65f);
         float y = kBody;
         int id = kFirstRow;
         for (const auto& row : current.rows) {
@@ -221,10 +247,7 @@ struct SettingsPanel::State {
         DwmSetWindowAttribute(window, 20, &dark, sizeof(dark));
         const int rounded = 2;
         DwmSetWindowAttribute(window, 33, &rounded, sizeof(rounded));
-        const int backdrop = 3;
-        const MARGINS frame{-1, -1, -1, -1};
-        glass = SUCCEEDED(DwmSetWindowAttribute(window, 38, &backdrop, sizeof(backdrop))) &&
-                SUCCEEDED(DwmExtendFrameIntoClientArea(window, &frame));
+        glass = AllowTransparency() && EnableBlur(window);
     }
 
     void Paint(HDC dc) {
@@ -335,6 +358,10 @@ struct SettingsPanel::State {
 
     LRESULT Handle(UINT msg, WPARAM w, LPARAM l) {
         switch (msg) {
+        case WM_SETTINGCHANGE:
+            Theme();
+            InvalidateRect(window, nullptr, FALSE);
+            return 0;
         case WM_ERASEBKGND: return 1;
         case WM_PAINT: {
             PAINTSTRUCT ps{};

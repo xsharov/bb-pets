@@ -20,7 +20,7 @@ constexpr int kBody = 124;
 NSTextField* Label(NSView* parent, NSString* text, NSRect frame, CGFloat size, bool secondary = false) {
     auto* label = [NSTextField labelWithString:text];
     label.font = [NSFont systemFontOfSize:size weight:secondary ? NSFontWeightRegular : NSFontWeightSemibold];
-    label.textColor = secondary ? NSColor.secondaryLabelColor : NSColor.labelColor;
+    label.textColor = secondary ? [NSColor.labelColor colorWithAlphaComponent:.83] : NSColor.labelColor;
     label.frame = frame;
     if (secondary) {
         label.lineBreakMode = NSLineBreakByWordWrapping;
@@ -37,6 +37,40 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     view.layer.masksToBounds = YES;
     view.layer.borderWidth = 1;
     view.layer.borderColor = [NSColor colorWithWhite:1 alpha:opacity].CGColor;
+}
+
+NSView* PanelSurface(NSPanel* panel, NSRect frame, bool dark) {
+    auto* content = [[NSView alloc] initWithFrame:frame];
+    content.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    content.wantsLayer = YES;
+    const bool reduced = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+    if (reduced) {
+        Round(content, 26, dark ? .24 : .75);
+        content.layer.backgroundColor = [NSColor colorWithWhite:dark ? .13 : .94 alpha:1].CGColor;
+        panel.contentView = content;
+        return content;
+    }
+#if __has_include(<AppKit/NSGlassEffectView.h>)
+    if (@available(macOS 26.0, *)) {
+        auto* glass = [[NSGlassEffectView alloc] initWithFrame:frame];
+        glass.style = NSGlassEffectViewStyleClear;
+        glass.cornerRadius = 26;
+        Round(content, 26, 0);
+        content.layer.backgroundColor = [NSColor colorWithWhite:dark ? .035 : 1 alpha:dark ? .54 : .50].CGColor;
+        glass.contentView = content;
+        panel.contentView = glass;
+        return content;
+    }
+#endif
+    auto* blur = [[NSVisualEffectView alloc] initWithFrame:frame];
+    blur.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    blur.material = NSVisualEffectMaterialSidebar;
+    blur.state = NSVisualEffectStateActive;
+    Round(blur, 26, dark ? .28 : .70);
+    if (dark) content.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:.12].CGColor;
+    [blur addSubview:content];
+    panel.contentView = blur;
+    return content;
 }
 
 }
@@ -104,20 +138,7 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     [self setFrame:cp::ToCocoaRect(bounds) display:NO];
     self.appearance = [NSAppearance appearanceNamed:model.dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
     self.title = ToNSString(model.title);
-    auto* glass = [[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0, 0, kWidth, height)];
-    glass.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-    glass.material = NSVisualEffectMaterialPopover;
-    glass.state = NSVisualEffectStateActive;
-    Round(glass, 26, model.dark ? .24 : .75);
-    self.contentView = glass;
-    CAGradientLayer* tint = [CAGradientLayer layer];
-    tint.frame = glass.bounds;
-    tint.startPoint = CGPointMake(0, 1);
-    tint.endPoint = CGPointMake(1, 0);
-    tint.colors = @[(id)[NSColor.systemCyanColor colorWithAlphaComponent:.23].CGColor,
-                    (id)[NSColor.systemPurpleColor colorWithAlphaComponent:.08].CGColor,
-                    (id)[NSColor.systemTealColor colorWithAlphaComponent:.16].CGColor];
-    [glass.layer addSublayer:tint];
+    auto* glass = PanelSurface(self, NSMakeRect(0, 0, kWidth, height), model.dark);
 
     NSImage* paw = [NSImage imageWithSystemSymbolName:@"pawprint.fill" accessibilityDescription:nil];
     NSImageView* badge = [NSImageView imageViewWithImage:paw];
@@ -147,8 +168,8 @@ void Round(NSView* view, CGFloat radius, CGFloat opacity) {
     tabs.segmentDistribution = NSSegmentDistributionFillEqually;
     [glass addSubview:tabs];
     auto* card = [[NSView alloc] initWithFrame:NSMakeRect(20, 22, 464, current.Height())];
-    Round(card, 22, model.dark ? .18 : .78);
-    card.layer.backgroundColor = [NSColor colorWithWhite:1 alpha:model.dark ? .08 : .53].CGColor;
+    Round(card, 22, model.dark ? .20 : .55);
+    card.layer.backgroundColor = [NSColor colorWithWhite:model.dark ? .04 : 1 alpha:.26].CGColor;
     [glass addSubview:card];
     int top = current.Height();
     for (const auto& row : current.rows) {
