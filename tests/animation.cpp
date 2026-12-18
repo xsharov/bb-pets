@@ -34,6 +34,41 @@ void TestScale() {
     }
 }
 
+void TestTrayPlacement() {
+    using Mode = TrayPlacement;
+    Check(Settings{}.trayPlacement == Mode::Auto);
+    const RectI work{0, -1200, 1920, 0};
+    const auto layout = [&](Mode mode, float y, std::optional<bool> previous = {}, bool cards = true) {
+        return ResolveTrayLayout(mode, previous, y, 300, work, 1.5f, cards);
+    };
+    for (auto y : {-1000.f, -500.f}) {
+        const bool lower = y > -750;
+        Check(layout(Mode::Auto, y).above == lower);
+        Check(layout(Mode::Above, y).above);
+        Check(!layout(Mode::Below, y).above);
+        Check(layout(Mode::Inverted, y).above != lower);
+    }
+
+    Check(!layout(Mode::Auto, -750).above);
+    Check(layout(Mode::Inverted, -750).above);
+    const auto fixed = layout(Mode::Below, -760, true);
+    Check(!fixed.above && fixed.autoAbove);
+    Check(layout(Mode::Auto, -785, fixed.autoAbove).above);
+    Check(!layout(Mode::Inverted, -785, fixed.autoAbove).above);
+    Check(layout(Mode::Inverted, -786, true).above);
+    Check(layout(Mode::Inverted, -715, false).above);
+    Check(!layout(Mode::Inverted, -714, false).above);
+
+    const auto top = layout(Mode::Above, work.top);
+    const auto bottom = layout(Mode::Inverted, -300);
+    Check(top.petTop == -1068 && top.maxExpanded == 1);
+    Check(bottom.petTop == -441 && bottom.maxExpanded == 1);
+    Check(layout(Mode::Below, -520).maxExpanded == 2);
+    Check(layout(Mode::Below, -900).maxExpanded == metrics::kMaxExpanded);
+    Check(layout(Mode::Below, -300, {}, false).petTop == -300);
+    Check(layout(Mode::Auto, work.top).petTop == work.top);
+}
+
 void TestCodexRoutes() {
     SessionView view;
     view.sessionId = "01980932-c845-7123-abcd-000000000001";
@@ -238,6 +273,7 @@ void TestModeSelection() {
 
 int main() {
     TestScale();
+    TestTrayPlacement();
     TestCodexRoutes();
     TestToolbar();
     TestLayout();

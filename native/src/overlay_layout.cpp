@@ -39,7 +39,7 @@ int Overlay::VisibleNoticeCount() const {
 }
 
 int Overlay::ExpandedCapacity() const {
-    return std::min(VisibleNoticeCount(), kMaxExpanded);
+    return std::min(VisibleNoticeCount(), layout_.maxExpanded);
 }
 
 bool Overlay::Expanded() const {
@@ -76,9 +76,7 @@ Overlay::Layout Overlay::ComputeLayout() const {
     layout.movable = display.movable;
 
     const float mascotX = static_cast<float>(anchor_.x);
-    const float mascotY = static_cast<float>(anchor_.y);
     const float mascotW = mascotWidth_ * scale;
-    const float petBottom = mascotY + PetHeightDip() * scale;
     const RectI& work = layout.work;
 
     int visiblePills = 0;
@@ -87,10 +85,16 @@ Overlay::Layout Overlay::ComputeLayout() const {
             ++visiblePills;
         }
     }
-    int capacity = std::max(ExpandedCapacity(), std::min(visiblePills, kMaxExpanded));
-    if (visiblePills == 0 && VisibleNoticeCount() == 0) {
-        capacity = 0;
-    }
+    const int cardCount = std::max(VisibleNoticeCount(), visiblePills);
+    const float petHeight = PetHeightDip() * scale;
+    const auto tray = ResolveTrayLayout(trayPlacement_, layoutValid_ ? std::optional(layout_.autoAbove) : std::nullopt,
+                                        static_cast<float>(anchor_.y), petHeight, work, scale, cardCount > 0);
+    layout.autoAbove = tray.autoAbove;
+    layout.maxExpanded = tray.maxExpanded;
+    const int capacity = std::min(cardCount, tray.maxExpanded);
+    const bool trayAbove = tray.above;
+    const float mascotY = tray.petTop;
+    const float petBottom = mascotY + petHeight;
 
     const float workWidth = static_cast<float>(work.right - work.left);
     const float trayWidth = std::max(120.0f * scale, std::min(kTrayWidth * scale, workWidth - 2.0f * kScreenMargin * scale));
@@ -98,11 +102,6 @@ Overlay::Layout Overlay::ComputeLayout() const {
     const float maxTrayX = work.right - kScreenMargin * scale - trayWidth;
     float trayX = mascotX + mascotW * 0.5f - trayWidth * 0.5f;
     trayX = maxTrayX < minTrayX ? minTrayX : std::clamp(trayX, minTrayX, maxTrayX);
-    const float centerOffset = (mascotY + petBottom - work.top - work.bottom) * 0.5f;
-    bool trayAbove = centerOffset > 0.0f;
-    if (layoutValid_ && std::fabs(centerOffset) < kTrayFlipHysteresis * scale) {
-        trayAbove = layout_.trayAbove;
-    }
     const float trayHeight = capacity > 0 ? (capacity * kPillHeight + (capacity - 1) * kPillGap + kMaxPeeks * kPeekOffset) * scale : 0.0f;
     const float nearEdge = trayAbove ? mascotY - kTrayGapAbove * scale : petBottom + kTrayGapBelow * scale;
     const float trayTop = trayAbove ? nearEdge - trayHeight : nearEdge;
@@ -260,6 +259,7 @@ void Overlay::UpdatePillTargets() {
     }
     const bool expanded = Expanded();
     const int capacity = std::max(1, ExpandedCapacity());
+    scrollOffset_ = std::clamp(scrollOffset_, 0, std::max(0, VisibleNoticeCount() - capacity));
     auto slot = [&](int k) {
         const float y = layout_.trayAbove ? layout_.trayNearEdge - (k + 1) * kPillHeight - k * kPillGap : layout_.trayNearEdge + k * (kPillHeight + kPillGap);
         return RectF{layout_.trayLeft, y, layout_.trayLeft + layout_.trayWidth, y + kPillHeight};
@@ -352,6 +352,7 @@ std::wstring Overlay::MonitorKey() const {
 }
 
 void Overlay::PlaceInitial(const Settings& settings) {
+    trayPlacement_ = settings.trayPlacement;
     if (!settings.lastMonitorKey.empty()) {
         if (const std::optional<DisplayInfo> display = FindDisplay(settings.lastMonitorKey)) {
             if (const SavedPosition* saved = FindPosition(settings, settings.lastMonitorKey)) {
@@ -379,6 +380,13 @@ void Overlay::HandleDisplayChange() {
         anchor_ = ClampAnchor(anchor_, probe.movable, probe.scale);
     }
     frameValid_ = false;
+    ApplyLayout(true);
+    ScheduleTimer();
+}
+
+void Overlay::SetTrayPlacement(TrayPlacement placement) {
+    if (trayPlacement_ == placement) return;
+    trayPlacement_ = placement;
     ApplyLayout(true);
     ScheduleTimer();
 }

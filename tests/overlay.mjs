@@ -91,6 +91,7 @@ try {
   assert.equal(saved.pet, 'builtin:pip')
   assert.equal(saved.v2Plus, false)
   assert.equal(saved.showDotsButton, true)
+  assert.equal(saved.trayPlacement, 'auto')
   assert.equal(saved.dictateInDots, true)
   assert.equal(saved.theme, 'light')
   assert.equal(saved.dismissed[0].turn, 'completed-1')
@@ -142,6 +143,10 @@ const enabled = { pet: 'builtin:plus', v2Plus: true, otherModePet: 'codex:other'
 assert.deepEqual(launch(), regular)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).showDotsButton, false)
 assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).dictateInDots, false)
+for (const trayPlacement of ['auto', 'above', 'below', 'inverted', 'unknown']) {
+  launch({ trayPlacement })
+  assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).trayPlacement, trayPlacement === 'unknown' ? 'auto' : trayPlacement)
+}
 for (const [width, expected] of [[45, 56], [56, 56], [80, 80], [112, 112], [160, 160], [224, 224], [250, 224]]) {
   launch({ mascotWidth: width })
   assert.equal(JSON.parse(readFileSync(firstSettings, 'utf8')).mascotWidth, expected)

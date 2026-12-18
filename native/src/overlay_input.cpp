@@ -184,7 +184,8 @@ void Overlay::OnPrimaryDown(PointI clientPx) {
         const float mascotW = mascotWidth_ * scale;
         const float mascotH = MascotHeightDip() * scale;
         grabFractionX_ = std::clamp((pressCursor_.x - anchor_.x) / mascotW, 0.0f, 1.0f);
-        grabFractionY_ = std::clamp((pressCursor_.y - anchor_.y) / mascotH, 0.0f, 1.0f);
+        const float petTop = layout_.window.top + layout_.mascot.top * scale;
+        grabFractionY_ = std::clamp((pressCursor_.y - petTop) / mascotH, 0.0f, 1.0f);
         transientAnim_.reset();
         snapping_ = false;
     }

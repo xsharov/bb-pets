@@ -96,6 +96,8 @@ In **Settings → General**, select **Check for updates**. For a managed install
 
 In **Settings → Pet**, drag **Scale** from 50% to 200% to resize the pet. The cards stay the same size. 100% matches the previous Medium preset. Changes apply immediately. **Notifications** controls activity cards and Dots. **General** includes language, app shortcuts and **Hide pet**.
 
+In either edition, open **Settings → Notifications → Card position**. The default, **Automatic**, shows cards below the pet in the top half of the screen and above it in the bottom half. **Inverted** reverses this behavior. Choose **Always above** or **Always below** to keep cards on one side. Near an edge, the pet temporarily shifts to make room for a card. Scroll to see the rest.
+
 Both editions read the selected pet and size from Codex on first launch when available. In normal mode, the **Pet** menu lists v1 (8×9), v2 (8×11) and the bundled Pip. The two extra v2 rows provide 16 cursor directions. Each custom pet lives in a separate folder with `pet.json` and a PNG or WebP sheet.
 
 **Settings → Installed plugins → BB Pets** controls the light, dark or system theme and whether thread titles appear. Hide titles before sharing your screen. Open **Settings** on the pet for the remaining preferences. These are stored in the plugin’s files directory, normally `~/.bb/plugins/desktop-pets/files/settings.json`.

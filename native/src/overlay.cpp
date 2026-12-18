@@ -133,8 +133,6 @@ void Overlay::SetNotices(std::vector<Notice> notices, PetAnim mascotAnim) {
     if (VisibleNoticeCount() <= 1) {
         expanded_ = false;
         scrollOffset_ = 0;
-    } else {
-        scrollOffset_ = std::clamp(scrollOffset_, 0, std::max(0, VisibleNoticeCount() - ExpandedCapacity()));
     }
     baseAnim_ = mascotAnim;
     if (listChanged) {

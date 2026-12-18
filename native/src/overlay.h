@@ -44,6 +44,7 @@ public:
     void SetToolbar(Harnesses harnesses, bool showDots);
     void SetNotices(std::vector<Notice> notices, PetAnim mascotAnim);
     void SetActivityVisible(bool visible);
+    void SetTrayPlacement(TrayPlacement placement);
     void SetLookAtCursor(bool enabled);
     void SetDarkTheme(bool dark);
     void PetChanged(int64_t animationDurationMs = kDefaultPlusDurationMs);
@@ -85,6 +86,8 @@ private:
         float trayWidth = 0.0f;
         float trayNearEdge = 0.0f;
         bool trayAbove = true;
+        bool autoAbove = true;
+        int maxExpanded = metrics::kMaxExpanded;
     };
 
     struct PillState {
@@ -178,6 +181,7 @@ private:
     SpriteFrame drawnFrame_ = {-1, -1, 0};
     SpriteFrame paintedFrame_ = {-1, -1, 0};
     bool activityVisible_ = true;
+    TrayPlacement trayPlacement_ = TrayPlacement::Auto;
     bool expanded_ = false;
     int scrollOffset_ = 0;
     bool lookAtCursor_ = true;

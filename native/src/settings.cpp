@@ -12,6 +12,12 @@ namespace {
 
 constexpr size_t kDismissedLimit = 300;
 constexpr size_t kPositionLimit = 16;
+constexpr std::pair<TrayPlacement, const char*> kTrayPlacements[] = {
+    {TrayPlacement::Auto, "auto"},
+    {TrayPlacement::Above, "above"},
+    {TrayPlacement::Below, "below"},
+    {TrayPlacement::Inverted, "inverted"},
+};
 
 std::wstring SavedPetKey(const Json& value) {
     if (value.str() == "builtin:ardelia") return L"builtin:ardelia-plus";
@@ -47,6 +53,10 @@ Settings LoadSettings() {
     settings.mascotWidth = static_cast<int>(root["mascotWidth"].integer(settings.mascotWidth));
     if constexpr (kStandalone) settings.showTitles = root["showTitles"].boolean(true);
     settings.showActivity = root["showActivity"].boolean(settings.showActivity);
+    const auto& placement = root["trayPlacement"].str();
+    for (const auto& [mode, key] : kTrayPlacements) {
+        if (placement == key) settings.trayPlacement = mode;
+    }
     settings.showDotsButton = root["showDotsButton"].boolean(settings.showDotsButton);
     settings.dictateInDots = root["dictateInDots"].boolean(settings.dictateInDots);
     settings.lookAtCursor = root["lookAtCursor"].boolean(settings.lookAtCursor);
@@ -91,6 +101,9 @@ bool SaveSettings(const Settings& settings) {
     root.set("mascotWidth", Json::MakeInteger(settings.mascotWidth));
     if constexpr (kStandalone) root.set("showTitles", Json::MakeBool(settings.showTitles));
     root.set("showActivity", Json::MakeBool(settings.showActivity));
+    for (const auto& [mode, key] : kTrayPlacements) {
+        if (settings.trayPlacement == mode) root.set("trayPlacement", Json::MakeString(key));
+    }
     root.set("showDotsButton", Json::MakeBool(settings.showDotsButton));
     root.set("dictateInDots", Json::MakeBool(settings.dictateInDots));
     root.set("lookAtCursor", Json::MakeBool(settings.lookAtCursor));

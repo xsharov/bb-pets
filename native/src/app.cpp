@@ -54,6 +54,28 @@ enum Command : uint32_t {
     kCommandShowDotsButton,
     kCommandDictateInDots,
     kCommandUpdate,
+    kCommandTrayAuto,
+    kCommandTrayAbove,
+    kCommandTrayBelow,
+    kCommandTrayInverted,
+};
+
+constexpr struct {
+    Command command;
+    TrayPlacement placement;
+    const wchar_t* en;
+    const wchar_t* ru;
+    const wchar_t* descriptionEn;
+    const wchar_t* descriptionRu;
+} kTrayOptions[] = {
+    {kCommandTrayAuto, TrayPlacement::Auto, L"Automatic", L"Автоматически",
+     L"Cards open toward the center of the screen.", L"Карточки раскрываются к центру экрана."},
+    {kCommandTrayAbove, TrayPlacement::Above, L"Always above", L"Всегда сверху",
+     L"Cards stay above the pet.", L"Карточки всегда над питомцем."},
+    {kCommandTrayBelow, TrayPlacement::Below, L"Always below", L"Всегда снизу",
+     L"Cards stay below the pet.", L"Карточки всегда под питомцем."},
+    {kCommandTrayInverted, TrayPlacement::Inverted, L"Inverted", L"Инвертировано",
+     L"Cards open away from the screen center.", L"Карточки раскрываются от центра экрана к краю."},
 };
 
 bool Activates(uint32_t command) {
@@ -617,6 +639,13 @@ PanelModel App::BuildPanel() const {
     alerts.push_back({Kind::Toggle, text.menuShowActivity,
         tr(L"Show thread status cards next to the pet.", L"Показывать рядом с питомцем карточки чатов."),
         kCommandShowActivity, settings_.showActivity});
+    PanelRow placement{Kind::Choice, tr(L"Card position", L"Положение карточек"), {}};
+    for (const auto& option : kTrayOptions) {
+        const bool selected = settings_.trayPlacement == option.placement;
+        placement.choices.push_back({option.command, tr(option.en, option.ru), selected});
+        if (selected) placement.description = tr(option.descriptionEn, option.descriptionRu);
+    }
+    alerts.push_back(std::move(placement));
     if constexpr (kStandalone) {
         alerts.push_back({Kind::Choice, text.menuTheme, tr(L"Style the cards and settings.", L"Оформление карточек и настроек."),
             0, false, true, {{kCommandThemeSystem, text.menuSystem, settings_.theme == L"auto"},
@@ -716,6 +745,13 @@ void App::ShowTrayMenu() {
 void App::ExecuteCommand(uint32_t command) {
     if (command >= kCommandPetBase && command < kCommandPetBase + std::min<size_t>(400, catalog_.pets.size())) {
         SelectPet(catalog_.pets[command - kCommandPetBase].key, true);
+        return;
+    }
+    for (const auto& option : kTrayOptions) {
+        if (command != option.command) continue;
+        settings_.trayPlacement = option.placement;
+        overlay_.SetTrayPlacement(option.placement);
+        ScheduleSave();
         return;
     }
     switch (command) {

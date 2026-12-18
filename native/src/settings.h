@@ -2,6 +2,7 @@
 
 #include "geometry.h"
 #include "overlay_metrics.h"
+#include "tray_placement.h"
 
 #include <cstdint>
 #include <set>
@@ -24,6 +25,7 @@ struct Settings {
     std::wstring otherModePetsFolder = L"auto";
     int mascotWidth = metrics::kDefaultMascotWidth;
     bool showActivity = true;
+    TrayPlacement trayPlacement = TrayPlacement::Auto;
     bool showDotsButton = false;
     bool dictateInDots = false;
     bool showTitles = true;
