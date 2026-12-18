@@ -25,7 +25,7 @@ async function checkZip(current: string, standalone: boolean, signal: AbortSigna
 }
 
 export function createUpdater(plugins: Plugins | undefined, signal: AbortSignal, send: (result: Result) => void) {
-  let candidate: string | undefined
+  let candidate: { label: string, expectedVersion: string } | undefined
   let busy = false
 
   async function check(version: string): Promise<Result> {
@@ -36,17 +36,18 @@ export function createUpdater(plugins: Plugins | undefined, signal: AbortSignal,
     const entry = entries.find(item => item.id === pluginId)
     if (!entry || entry.devMode || entry.outcome === 'pinned') return checkZip(version, false, timeout)
     if (entry.outcome === 'current' || entry.outcome === 'incompatible') return { status: entry.outcome }
-    if (entry.outcome !== 'update-available' || !entry.candidate || !stable.test(entry.candidate.version)) {
+    if (entry.outcome !== 'update-available' || !entry.candidate?.version || !stable.test(entry.candidate.label)) {
       return { status: 'failed' }
     }
-    candidate = entry.candidate.version
-    return { status: 'available', version: candidate }
+    candidate = { label: entry.candidate.label, expectedVersion: entry.candidate.version }
+    return { status: 'available', version: candidate.label }
   }
 
   async function install(version: string): Promise<Result> {
-    if (!plugins || version !== candidate) return { status: 'failed' }
+    if (!plugins || !candidate || version !== candidate.label) return { status: 'failed' }
+    const { expectedVersion } = candidate
     candidate = undefined
-    let job = await plugins.experimental_startUpdate({ pluginId, expectedVersion: version })
+    let job = await plugins.experimental_startUpdate({ pluginId, expectedVersion })
     const timeout = AbortSignal.any([signal, AbortSignal.timeout(180000)])
     while (job.state === 'queued' || job.state === 'running') {
       await delay(1000, undefined, { signal: timeout })
