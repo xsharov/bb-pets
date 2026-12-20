@@ -64,6 +64,19 @@ if(BUILD_TESTING)
     add_executable(bb-pets-animation-test ../tests/animation.cpp src/animation.cpp)
     target_include_directories(bb-pets-animation-test PRIVATE src)
     add_test(NAME animation COMMAND bb-pets-animation-test)
+
+    add_executable(bb-pets-startup-test ../tests/startup.cpp src/util.cpp)
+    target_include_directories(bb-pets-startup-test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    if(WIN32)
+        target_sources(bb-pets-startup-test PRIVATE src/win/startup_win.cpp src/win/util_win.cpp)
+        target_compile_definitions(bb-pets-startup-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+        target_link_libraries(bb-pets-startup-test PRIVATE shell32 ole32)
+    elseif(APPLE)
+        target_sources(bb-pets-startup-test PRIVATE src/mac/startup_mac.mm src/mac/util_mac.mm)
+        target_compile_options(bb-pets-startup-test PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+        target_link_libraries(bb-pets-startup-test PRIVATE "-framework AppKit" "-framework CoreGraphics")
+    endif()
+    add_test(NAME startup COMMAND bb-pets-startup-test)
 endif()
 
 set(PETS_SHARED_SOURCES
@@ -93,6 +106,7 @@ if(WIN32)
         src/win/overlay_window_win.cpp
         src/win/platform_win.cpp
         src/win/settings_panel_win.cpp
+        src/win/startup_win.cpp
         src/win/renderer_d2d.cpp
         src/win/util_win.cpp
         res/app.rc
@@ -135,6 +149,7 @@ elseif(APPLE)
         src/mac/overlay_window_mac.mm
         src/mac/platform_mac.mm
         src/mac/settings_panel_mac.mm
+        src/mac/startup_mac.mm
         src/mac/renderer_mac.mm
         src/mac/util_mac.mm
         res/app.icns

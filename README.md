@@ -92,6 +92,8 @@ Blue means work in progress, orange means input or a host connection is needed, 
 
 ## Pets and settings
 
+Right-click the pet and turn on **Settings → General → Launch at login** to start it when you sign in to Windows or macOS. This is off by default. Codex Pets starts on its own. The BB Pets plugin opens BB Desktop, so keep the plugin enabled there. Turn the switch off before uninstalling. If you move the app, enable it again from the new location.
+
 In **Settings → General**, select **Check for updates**. For a managed installation, choose **Update to …** to let BB install the compatible version and restart the pet. For Codex Pets or a local plugin, choose **Download version …** and follow the ZIP instructions above. The pet only checks when you click.
 
 If you installed BB Pets 0.9.5 or 0.10.0 from Git or BB Community, run `bb plugin update desktop-pets` once on the computer running the pet. Those versions can show “Couldn’t update” when BB finds a new Git release. Switching servers in BB Desktop only changes which threads the pet follows.

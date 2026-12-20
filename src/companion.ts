@@ -18,6 +18,7 @@ export type Companion = {
 
 export function startOverlay(executable: string, builtins: string, settings: string) {
   const env: NodeJS.ProcessEnv = { BB_PETS_BUILTINS: builtins, BB_PETS_SETTINGS_DIR: settings }
+  if (process.platform === 'win32') env.BB_PETS_DESKTOP_EXE = process.execPath
   for (const key of ['SystemRoot', 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'TEMP', 'TMPDIR',
     'PATH', 'LANG', 'BB_DATA_DIR', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR']) {
     if (process.env[key]) env[key] = process.env[key]

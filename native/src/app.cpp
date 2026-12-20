@@ -3,6 +3,7 @@
 #include "edition.h"
 #include "i18n.h"
 #include "log.h"
+#include "startup.h"
 #include "util.h"
 
 #include <algorithm>
@@ -63,6 +64,7 @@ enum Command : uint32_t {
     kCommandCardHeight,
     kCommandToolbarScale,
     kCommandAllowOffscreen,
+    kCommandLaunchAtLogin,
 };
 
 constexpr struct {
@@ -715,6 +717,10 @@ PanelModel App::BuildPanel() const {
         0, false, true, {{kCommandLanguageSystem, text.menuSystem, settings_.language != L"en" && settings_.language != L"ru"},
                          {kCommandLanguageEnglish, L"English", settings_.language == L"en"},
                          {kCommandLanguageRussian, L"Русский", settings_.language == L"ru"}}});
+    app.push_back({Kind::Toggle, tr(L"Launch at login", L"Автозапуск при входе в систему"),
+        kStandalone ? tr(L"Start Codex Pets when you sign in.", L"Запускать Codex Pets при входе в систему.") :
+                      tr(L"Open BB Desktop to start the pet.", L"Запускать BB Desktop вместе с питомцем."),
+        kCommandLaunchAtLogin, LoginItem().Enabled()});
     app.push_back(UpdateButton());
     if (harnesses_.bb) app.push_back({Kind::Action, text.menuOpenBB,
         tr(L"Bring BB to the front.", L"Перейти в окно BB."), kCommandOpenBB});
@@ -792,6 +798,16 @@ void App::ExecuteCommand(uint32_t command) {
         settings_.sizing.allowOffscreen = !settings_.sizing.allowOffscreen;
         ApplySizing();
         break;
+    case kCommandLaunchAtLogin: {
+        const auto item = LoginItem();
+        if (!item.SetEnabled(!item.Enabled())) {
+            platform_.Alert(CurrentLanguage() == Language::Russian ?
+                L"Не удалось изменить автозапуск. Проверьте путь к приложению и права доступа." :
+                L"Could not change launch at login. Check the app location and permissions.",
+                kAppName, AlertKind::Warning);
+        }
+        break;
+    }
     case kCommandUpdate:
         UpdatePet();
         break;
