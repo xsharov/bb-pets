@@ -54,7 +54,7 @@ for (const file of ['Info.plist', 'MacOS/BBPets', 'Resources/app.icns', '_CodeSi
 }
 const tree = git('write-tree')
 const release = git('commit-tree', tree, '-p', source,
-  '-m', 'Bundle Windows x64 and universal macOS companions for BB Pets ' + tag,
+  '-m', 'add: bundle Windows x64 and universal macOS companions for BB Pets ' + tag,
   '-m', 'Include both verified builds for managed BB Git installs. Preserve the signed app files byte for byte and mark the Mac launcher executable.')
 git('tag', '-a', tag, release, '-m', 'BB Pets ' + tag)
 console.log(tag + ' points to ' + release + ' with companions from ' + windows + ' and ' + mac)
