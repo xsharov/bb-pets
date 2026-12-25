@@ -161,7 +161,9 @@ By default, each animation uses **24 frames in 3 seconds** (8 fps, 125 ms per fr
 
 The TypeScript service uses the [BB plugin SDK](https://github.com/get-bb/bb/tree/main/packages/plugin-sdk) for BB threads. The native process receives IDs, optional titles, timestamps and status data over standard input. Title privacy applies to both apps. The plugin does not fetch transcripts, install hooks or change Claude or Codex settings.
 
-**Codex support is experimental.** Both editions use the same local watcher on the computer running ChatGPT Desktop. It reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived, attached and BB-originated threads. Codex actions use the registered `codex://` links.
+**Codex support is experimental.** Both editions use the same local watcher on the computer running ChatGPT Desktop. It reads local thread metadata, turn status and read receipts from `state_5.sqlite` and `thread_history_1.sqlite` in `CODEX_HOME` (normally `~/.codex`). It opens both indexes read-only and checks for changes every 1.5 seconds. These internal formats may change. It skips archived and attached threads. Codex actions use the registered `codex://` links.
+
+If you start a thread in BB and continue it in Codex, the pet shows a Codex card when the Desktop log confirms that you started the current turn there. This works with local and remote threads. For local threads, a start event can show a card for up to two minutes while the turn history catches up. You can leave the built-in Codex pet closed.
 
 For local threads, an existing [Codex App Server](https://developers.openai.com/codex/app-server/) control socket lets the pet check for approval and input requests. Windows uses the local Codex CLI proxy for this connection. If the desktop app keeps its server private, a waiting thread may still say **Working**. BB Pets does not launch a second server.
 

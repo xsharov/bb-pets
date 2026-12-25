@@ -36,7 +36,13 @@ function action(line: string) {
   }
 }
 
-type Event = { action: NonNullable<ReturnType<typeof action>>, at: number, start?: number }
+export type DesktopEvent = { action: NonNullable<ReturnType<typeof action>>, at: number, start?: number }
+export type DesktopActivity = { events: ReadonlyMap<string, DesktopEvent>, changed: boolean }
+
+export function activeStatus(event: DesktopEvent) {
+  if (event.action === 'waiting') return 'waiting'
+  if (event.action === 'start' || event.action === 'steer') return 'running'
+}
 
 function recentFiles(roots: string[], now: number) {
   const files: { path: string, modified: number }[] = []
@@ -79,20 +85,19 @@ function readTail(path: string, offset: number, accept: (line: string) => void) 
   } finally { closeSync(file) }
 }
 
-export function desktopEvents(roots: string[]) {
-  const events = new Map<string, Event>()
+export function desktopEvents(roots = desktopLogs()) {
+  const events = new Map<string, DesktopEvent>()
   const offsets = new Map<string, number>()
   let rescan = 0
   return {
-    events,
-    poll(now: number) {
+    poll(now: number): DesktopActivity {
       if (now >= rescan) {
         const paths = recentFiles(roots, now)
         for (const path of offsets.keys()) if (!paths.includes(path)) offsets.delete(path)
         for (const path of paths) if (!offsets.has(path)) offsets.set(path, 0)
         rescan = now + 10_000
       }
-      const pending: [string, Event][] = []
+      const pending: [string, DesktopEvent][] = []
       let budget = 16 << 20
       for (const [path, offset] of offsets) {
         if (budget <= 0) break
@@ -122,7 +127,7 @@ export function desktopEvents(roots: string[]) {
           changed = true
         }
       }
-      return changed
+      return { events, changed }
     },
   }
 }

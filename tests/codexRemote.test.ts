@@ -12,6 +12,12 @@ import { remoteFixture } from './codexRemoteFixture.ts'
 const day = 86_400_000
 const digest = (...parts: string[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
+function desktopLog(home: string) {
+  const directory = join(home, ...new Date(now).toISOString().slice(0, 10).split('-'))
+  mkdirSync(directory, { recursive: true })
+  return join(directory, 'codex-desktop-test.log')
+}
+
 function setup(t: TestContext, showTitles = true) {
   const home = temporaryHome(t, () => {
     index.close()
@@ -19,9 +25,7 @@ function setup(t: TestContext, showTitles = true) {
   })
   const remote = remoteFixture(home)
   const index = openRemoteCodex(home, showTitles, [home])
-  const directory = join(home, ...new Date(now).toISOString().slice(0, 10).split('-'))
-  mkdirSync(directory, { recursive: true })
-  const log = join(directory, 'codex-desktop-test.log')
+  const log = desktopLog(home)
   const write = (key: string, value: unknown) =>
     remote.settings.prepare("INSERT OR REPLACE INTO settings VALUES ('global', ?, ?)").run(key, JSON.stringify(value))
   return { ...remote, home, log, index, write }
@@ -36,6 +40,101 @@ function notice(time: number, kind: string) {
   return new Date(time).toISOString() + ' info [electron-message-handler] [desktop-notifications] show notification' +
     ' conversationId=' + id(1) + ' kind=' + kind + ' rendererWindowFocused=false\r\n'
 }
+
+test('shows local starts before history catches up and keeps one card when the turn arrives', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now })
+  const { home, put, history } = fixture(t)
+  const log = desktopLog(home)
+  for (let n = 1; n <= 4; n++) put(n, 'completed')
+  history.exec(`UPDATE thread_turns SET started_at=${second - 60}, completed_at=${second - 30}`)
+  history.prepare('DELETE FROM thread_turns WHERE thread_id=?').run(id(1))
+  writeFileSync(log, [1, 2, 3].map(n => rpc(now - 950, 'turn/start', n)).join('') +
+    rpc(now - 400, 'turn/interrupt', 3) + rpc(now - 800, 'turn/start', 4) + rpc(now - 100, 'thread/readState/update', 4))
+  const snapshots: PetThread[][] = []
+  const stop = watchCodex(true, rows => snapshots.push(rows), assert.fail, home, [home])
+  try {
+    const first = snapshots[0]
+    assert.deepEqual(first.map(row => [row.id, row.status, row.title]), [
+      [id(1), 'running', 'Build desktop'], [id(2), 'running', 'Build desktop'],
+    ])
+    put(1, 'inProgress', false, 1, 2)
+    appendFileSync(log, rpc(now + 1000, 'turn/interrupt', 2))
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [{ ...first[0], resumeKey: 'turn-2', updatedAtMs: now - 1000 }])
+    put(1, 'completed', false, 1, 2)
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [])
+  } finally { stop() }
+})
+
+test('one Desktop log updates both sources and an unconfirmed local start expires', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now })
+  const { home, put, history } = fixture(t)
+  const remote = remoteFixture(home)
+  const log = desktopLog(home)
+  put(1, 'inProgress')
+  history.exec('DELETE FROM thread_turns')
+  remote.put(id(2), 'Remote')
+  remote.setUnread([])
+  writeFileSync(log, rpc(now - 119_000, 'turn/start') + notice(now - 100, 'permission') + rpc(now, 'turn/start', 2))
+  const snapshots: PetThread[][] = []
+  const stop = watchCodex(false, rows => snapshots.push(rows), assert.fail, home, [home])
+  try {
+    assert.deepEqual(snapshots[0].map(row => [row.id, row.hostId, row.status]), [
+      [id(1), undefined, 'waiting'], [id(2), remote.hostId, 'running'],
+    ])
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [snapshots[0][1]])
+    appendFileSync(log, rpc(now + 2100, 'turn/interrupt', 2))
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [])
+  } finally { stop(); remote.close() }
+})
+
+test('follows a turn started in Desktop on a local BB thread even without a remote catalog', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now })
+  const { home, put, state, history } = fixture(t)
+  const log = desktopLog(home)
+  for (let n = 1; n <= 6; n++) put(n, 'inProgress')
+  state.exec("UPDATE threads SET originator='bb', thread_source=NULL")
+  state.prepare('UPDATE threads SET rollout_path=? WHERE id=?').run(`/sessions/rollout-${id(1)}_${id(7)}.jsonl`, id(1))
+  history.prepare('UPDATE thread_turns SET thread_id=? WHERE thread_id=?').run(id(7), id(1))
+  state.prepare('UPDATE threads SET archived=1 WHERE id=?').run(id(4))
+  state.prepare("UPDATE threads SET attached_thread_parent_id='parent' WHERE id=?").run(id(5))
+  state.prepare("UPDATE threads SET thread_source='voice_chat' WHERE id=?").run(id(6))
+  writeFileSync(log, rpc(now - 60_000, 'turn/start', 2) + rpc(now, 'thread/readState/update', 3) +
+    [4, 5, 6].map(n => rpc(now, 'turn/start', n)).join(''))
+  const snapshots: PetThread[][] = []
+  const stop = watchCodex(false, rows => snapshots.push(rows), assert.fail, home, [home])
+  try {
+    assert.deepEqual(snapshots, [[]])
+    appendFileSync(log, rpc(now + 1015, 'turn/start') + rpc(now + 1100, 'turn/steer'))
+    t.mock.timers.tick(1500)
+    const running = { harness: 'codex', id: id(1), title: '', status: 'running',
+      turnKey: String(now + 1015), resumeKey: 'turn-1', updatedAtMs: now }
+    assert.deepEqual(snapshots.at(-1), [running])
+    history.prepare("UPDATE thread_turns SET status='completed' WHERE thread_id=?").run(id(7))
+    state.prepare("UPDATE thread_read_receipts SET first_unread_turn='unread' WHERE thread_id=?").run(id(1))
+    appendFileSync(log, notice(now + 2000, 'turn-complete'))
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [{ ...running, status: 'review' }])
+    history.prepare('INSERT INTO thread_turns VALUES (?, ?, ?, ?, ?, NULL)').run(id(7), 'bb-turn', 2, 'inProgress', second + 3)
+    t.mock.timers.tick(1500)
+    assert.deepEqual(snapshots.at(-1), [])
+  } finally { stop() }
+})
+
+test('attributes a remote BB thread to Codex only for an unambiguous Desktop start', t => {
+  const { log, put, index, catalog, setUnread } = setup(t)
+  for (let n = 1; n <= 4; n++) put(id(n), 'Remote ' + n)
+  catalog.exec("UPDATE local_thread_catalog SET originator='bb'")
+  catalog.prepare("INSERT INTO local_thread_catalog (host_id, thread_id) VALUES ('local',?)").run(id(3))
+  setUnread([id(2)])
+  writeFileSync(log, rpc(now, 'turn/start') + rpc(now, 'turn/start', 3) + rpc(now, 'turn/steer', 4))
+  assert.deepEqual(index.read(now)?.map(r => [r.id, r.status]), [[id(1), 'running']])
+  catalog.prepare('UPDATE local_thread_catalog SET source_recency_at=? WHERE thread_id=?').run(second + 30, id(1))
+  assert.deepEqual(index.read(now + 30_000), [])
+})
 
 test('joins unread positions to remote Desktop hosts only and tracks rename, removal and expiry', t => {
   const { put, catalog, hostId, identity, index, write } = setup(t)

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { desktopEvents, desktopLogs } from './codexEvents.ts'
+import { activeStatus, desktopEvents, type DesktopEvent } from './codexEvents.ts'
 import { threadTitle, type PetThread } from './petThread.ts'
 
 const day = 86_400_000
@@ -44,7 +44,7 @@ function receipts(setting: (key: string) => unknown, accounts: () => string[]) {
   return unread
 }
 
-export function openRemoteCodex(home: string, showTitles: boolean, logs = desktopLogs()) {
+export function openRemoteCodex(home: string, showTitles: boolean, logs?: string[]) {
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
   const db = new DatabaseSync(join(home, 'sqlite', 'codex.db'), { readOnly: true })
   try {
@@ -69,24 +69,25 @@ export function openRemoteCodex(home: string, showTitles: boolean, logs = deskto
     const rows = db.prepare(`
       SELECT c.host_id, c.thread_id, ${showTitles ? 'substr(c.display_title, 1, 512)' : "''"} AS label,
              c.source_updated_at, c.source_recency_at,
+             (c.originator IN ('Codex Desktop', 'codex_work_desktop') OR c.originator IS NULL) AS desktop_origin,
              EXISTS (SELECT 1 FROM local_thread_catalog AS other
                       WHERE other.thread_id = c.thread_id AND other.host_id != c.host_id
                         AND other.missing_candidate = 0) AS ambiguous
         FROM local_thread_catalog AS c
        WHERE c.missing_candidate = 0
-         AND (c.originator IN ('Codex Desktop', 'codex_work_desktop') OR c.originator IS NULL)
          AND (c.source_kind = 'vscode' OR (c.source_kind = 'custom' AND c.source_detail = 'chatgpt'))
          AND (c.thread_source IS NULL OR c.thread_source = 'user')
          AND c.host_id IN (SELECT value FROM json_each(?))
          AND c.thread_id IN (SELECT value FROM json_each(?))
        ORDER BY c.host_id, c.thread_id
     `)
-    const activity = desktopEvents(logs)
+    const desktop = desktopEvents(logs)
+    const finished = new WeakSet<DesktopEvent>()
     let unread = new Map<string, Set<string>>()
     let lastVersions = ''
     let previous = ''
     return {
-      read(now: number): PetThread[] | undefined {
+      read(now: number, activity = desktop.poll(now)): PetThread[] | undefined {
         const versions = [catalogVersion.get()?.data_version, globalVersion.get()?.data_version].join('/')
         if (versions !== lastVersions) {
           unread = receipts(setting, () => accounts.all().map(row => String(row.host_id)))
@@ -95,7 +96,7 @@ export function openRemoteCodex(home: string, showTitles: boolean, logs = deskto
           lastVersions = versions
         }
         const version = versions + '/' + Math.floor(now / 60_000)
-        if ((!unread.size || !activity.poll(now)) && previous === version) return
+        if ((!unread.size || !activity.changed) && previous === version) return
         const threads: PetThread[] = []
         if (!unread.size) {
           previous = version
@@ -113,16 +114,20 @@ export function openRemoteCodex(home: string, showTitles: boolean, logs = deskto
           const recency = Math.round(Number(row.source_recency_at) * 1000) || updated
           let event = row.ambiguous ? undefined : activity.events.get(id)
           if (event && recency > event.at + 5000) event = undefined
+          if (!row.desktop_origin && !event?.start) continue
           if (!Number.isSafeInteger(updated) || !Number.isSafeInteger(recency)) continue
           let status: PetThread['status']
           let updatedAtMs = updated
           if (host.has(id)) {
             status = 'review'
-            if (event) event.action = 'complete'
-          } else if (event && (event.action === 'waiting' || event.action === 'start' || event.action === 'steer')) {
-            status = event.action === 'waiting' ? 'waiting' : 'running'
+            if (event) finished.add(event)
+          } else {
+            if (!event || finished.has(event)) continue
+            const active = activeStatus(event)
+            if (!active) continue
+            status = active
             updatedAtMs = event.at
-          } else continue
+          }
           if (updatedAtMs <= now - 7 * day || updatedAtMs > now + 60_000) continue
           const turnKey = String(event?.start ?? recency)
           threads.push({ harness: 'codex', hostId, id, status, title: threadTitle(String(row.label ?? '')),
