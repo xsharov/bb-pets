@@ -8,6 +8,7 @@ import { harnessRpc, type Selection } from './harness.ts'
 import { connectDesktop, loopbackPage } from './desktopClient.ts'
 
 const russian = globalThis.navigator?.language?.startsWith('ru')
+const macDesktop = (globalThis as { bbDesktop?: { platform?: string } }).bbDesktop?.platform === 'macos'
 
 function FollowHarness() {
   const servers = experimental_useServers()
@@ -63,6 +64,7 @@ function DesktopListener() {
     const connection = remote ? connectDesktop(sdk, {
       toThread: id => navigation.current.toThread(id),
       toCompose: options => navigation.current.toCompose(options),
+      openUrl: macDesktop ? url => navigation.current.openUrl(url) : undefined,
     }, titles) : undefined
     localPet = local ? 'local' : connection
     return () => {
@@ -86,6 +88,9 @@ export default definePluginApp(app => {
         const pet = localPet ?? (!('bbDesktop' in globalThis) && loopbackPage() ? 'local' : undefined)
         if (pet !== 'local') {
           if (await pet?.toggle()) return
+          if (macDesktop) throw new Error(russian
+            ? 'Нет связи с BB Pets на этом Mac. В Desktop Settings → Server выберите This Mac, обновите и запустите BB Pets, затем вернитесь на удалённый сервер.'
+            : 'Could not reach BB Pets on this Mac. Select This Mac in Desktop Settings → Server, update and start BB Pets there, then switch back.')
           throw new Error(russian
             ? 'Нет связи с локальным питомцем. В BB Desktop выберите встроенный сервер, включите BB Pets и вернитесь на удалённый сервер.'
             : 'Local pet unavailable. In BB Desktop, select the built-in server, enable BB Pets, then switch back.')

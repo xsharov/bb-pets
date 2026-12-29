@@ -31,6 +31,10 @@ jobs:
         run: |
           npm run package:codex
           npm run test:codex
+          if plutil -extract CFBundleURLTypes xml1 -o - "native/build/release/codex/Codex Pets.app/Contents/Info.plist" >/dev/null 2>&1; then
+            echo "Standalone Codex Pets must not register the BB Pets launch link."
+            exit 1
+          fi
       - name: Install BB CLI
         run: |
           npm install --prefix "$RUNNER_TEMP/cli" --no-fund --no-audit bb-app@0.52.0
@@ -44,6 +48,7 @@ jobs:
           app=bin/BBPets.app
           codesign --verify --strict --all-architectures "$app"
           lipo -archs "$app/Contents/MacOS/BBPets"
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Contents/Info.plist")" = bb-pets
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$(node -p "require('./package.json').version")"
           node "$GITHUB_WORKSPACE/tests/overlay.mjs"
       - uses: actions/upload-artifact@v4

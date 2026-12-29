@@ -120,7 +120,9 @@ export async function connectOverlay(
     if (stopping || line.length > 1024) return
     let message
     try { message = JSON.parse(line) } catch { return }
-    if (message?.petUpdate) {
+    if (typeof message?.localLaunch === 'boolean') {
+      desktop?.localLaunch(message.localLaunch)
+    } else if (message?.petUpdate) {
       void update(message.petUpdate)
     } else if (message?.follow && saveSelection) {
       const request = selection.safeParse(message.follow)

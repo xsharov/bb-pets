@@ -50,7 +50,9 @@ BB starts the pet automatically and stops it when you disable the plugin. On mac
 
 Install or update BB Pets on both the built-in server and each remote server you use. Start with the built-in server, then choose a custom address or BB Connect in **Desktop Settings → Server**. Your local pet replaces its BB cards with the selected server’s current threads. Switching BB servers leaves Codex cards unchanged. The paw controls the pet on this computer, and a remote BB card opens in this BB Desktop session.
 
-If BB starts directly on a remote server and the pet is unavailable, select the built-in server once to start its plugin, then switch back. To change which apps you follow, right-click the local pet and open **Settings → Notifications**. A remote title appears only when both servers allow titles.
+**On Mac**, after updating both plugins, open **This Mac** once, switch to your remote server and let the pet connect. BB remembers on this Mac that the paw can start the local service for that server. The next time BB opens directly on the remote server, click the paw. If BB asks, allow it to open `bb-pets://start-local`. This starts the Mac’s built-in server and its enabled plugins while your window stays on the remote server. The server started this way stops when you quit BB Desktop.
+
+If you haven’t connected before or the pet is unavailable, select **Desktop Settings → Server → This Mac** (**This Computer** on Windows), then switch back. To change which apps you follow, right-click the local pet and open **Settings → Notifications**. A remote title appears only when both servers allow titles.
 
 The local plugin checks BB Desktop’s `server-target.json` and accepts a WebSocket connection on `127.0.0.1:47386` only from the selected remote origin. The signed-in BB window sends notification metadata through this connection. The plugin does not copy session cookies or sign in separately.
 

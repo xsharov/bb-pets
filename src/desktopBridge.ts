@@ -48,6 +48,7 @@ export function startDesktopBridge(toggle: () => void, warn: (message: string) =
   let changed: ((remote: boolean) => void) | undefined
   let publish: ((threads: PetThread[]) => void) | undefined
   let showTitles = false
+  let localLaunch: boolean | undefined
   let watch = 0
   let leader: WebSocket | undefined
   let prefix = ''
@@ -79,6 +80,7 @@ export function startDesktopBridge(toggle: () => void, warn: (message: string) =
   server.on('connection', socket => {
     clients.add(socket)
     socket.on('error', () => socket.terminate())
+    if (localLaunch !== undefined) socket.send(JSON.stringify({ localLaunch }))
     socket.on('close', () => {
       clients.delete(socket)
       if (leader !== socket) return
@@ -117,6 +119,10 @@ export function startDesktopBridge(toggle: () => void, warn: (message: string) =
   watchFile(path, { interval: 400, persistent: false }, refresh)
 
   return {
+    localLaunch(available: boolean) {
+      localLaunch = available
+      for (const client of clients) client.send(JSON.stringify({ localLaunch }))
+    },
     listen(callback: (remote: boolean) => void) {
       changed = callback
       callback(origin !== null)

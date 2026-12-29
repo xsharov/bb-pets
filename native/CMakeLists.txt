@@ -141,11 +141,27 @@ elseif(APPLE)
     set(BB_PETS_BUNDLE_ID "${PETS_BUNDLE_ID}" CACHE STRING "Bundle identifier of the macOS app")
     set(BB_PETS_CODESIGN_IDENTITY "-" CACHE STRING "codesign identity for the app bundle; - signs ad hoc, empty skips signing")
 
+    if(NOT BB_PETS_STANDALONE)
+        set(PETS_URL_TYPES [=[
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>io.github.xsharov.bb-pets.start-local</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>bb-pets</string></array>
+        </dict>
+    </array>]=])
+    endif()
+
     add_executable(bb-pets MACOSX_BUNDLE
         ${PETS_SHARED_SOURCES}
         src/mac/channel_mac.mm
         src/mac/dots_dictation_mac.mm
         src/mac/main_mac.mm
+        $<$<NOT:$<BOOL:${BB_PETS_STANDALONE}>>:src/mac/local_server_mac.mm>
         src/mac/overlay_window_mac.mm
         src/mac/platform_mac.mm
         src/mac/settings_panel_mac.mm
@@ -168,6 +184,7 @@ elseif(APPLE)
         "-framework Carbon"
         "-framework CoreFoundation"
         "-framework CoreGraphics"
+        "-framework CoreServices"
         "-framework CoreText"
         "-framework ImageIO"
         "-framework QuartzCore"
